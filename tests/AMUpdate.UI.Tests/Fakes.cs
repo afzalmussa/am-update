@@ -1,3 +1,4 @@
+using AMUpdate.Core.Drivers;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Platform;
 using AMUpdate.Core.Programs;
@@ -33,6 +34,8 @@ internal sealed class FakeShell : IShell
 
     public void OpenWebsite(string address) => Opened.Add(address);
 
+    public void OpenSettings(string address) => Opened.Add(address);
+
     /// <summary>False when the PC has no email program.</summary>
     public bool HasEmail { get; set; } = true;
 
@@ -61,6 +64,15 @@ internal sealed class FakeChecker : IProgramChecker
 
         return Problem is null ? Result : throw Problem;
     }
+}
+
+internal sealed class FakeDriverChecker : IDriverChecker
+{
+    public DriverCheckResult Result { get; set; } = new(Samples.Drivers, true);
+
+    public Exception? Problem { get; set; }
+
+    public Task<DriverCheckResult> CheckAsync(CancellationToken cancellationToken = default) => Problem is null ? Task.FromResult(Result) : throw Problem;
 }
 
 internal sealed class FakeUpdater : IProgramUpdater
@@ -135,6 +147,20 @@ internal static class Samples
         Item("Mozilla Firefox (x64 en-GB)", "Mozilla", "146.0", ProgramStatus.UpToDate, "146.0"),
         Item("Mozilla Maintenance Service", "Mozilla", "146.0", ProgramStatus.Part),
     ];
+
+    public static IReadOnlyList<CheckedDriver> Drivers { get; } =
+    [
+        Driver("Realtek High Definition Audio", "MEDIA", "Realtek Semiconductor Corp.", "6.0.9549.1", DriverStatus.UpdateAvailable, "Realtek - MEDIA - 6.0.9669.1"),
+        Driver("Intel(R) Wi-Fi 6 AX201 160MHz", "Net", "Intel", "22.200.0.6", DriverStatus.UpdateAvailable, "Intel - Net - 23.60.1.2"),
+        Driver("Fingerprint reader", "Biometric", "Synaptics", "5.5.12.1", DriverStatus.NeedsAttention, problem: 43),
+        Driver("NVIDIA GeForce RTX 4070", "Display", "NVIDIA", "32.0.15.6636", DriverStatus.NothingNewer),
+        Driver("Samsung SSD 990 PRO 2TB", "DiskDrive", "Microsoft", "10.0.26100.1", DriverStatus.LeftAlone),
+        Driver("USB Root Hub (USB 3.0)", "USB", "Microsoft", "10.0.26100.1", DriverStatus.FromWindows) with { Count = 2 },
+    ];
+
+    private static CheckedDriver Driver(string name, string kind, string provider, string version, DriverStatus status, string? offer = null, int problem = 0) =>
+        new(new Device(name, name, kind) { Provider = provider, DriverVersion = version, DriverDate = new DateOnly(2023, 7, 11), Problem = problem }, status,
+            offer is null ? null : new OfferedDriver(offer, 1, offer) { Date = new DateOnly(2024, 5, 7), Class = kind, Provider = provider, Size = 40_000_000 });
 
     private static CheckedProgram Item(string name, string publisher, string? version, ProgramStatus status, string? latest = null,
         string? website = null, string? updater = null, bool driver = false) =>

@@ -40,7 +40,7 @@ public static class ProgramsText
         ProgramStatus.UpdateAvailable => $"You have {item.Program.Version ?? "an older version"}. The latest is {item.LatestVersion}.",
         ProgramStatus.VersionUnknown => $"The latest is {item.LatestVersion}.",
         ProgramStatus.UpdatesItself => $"Updated by {item.Updater}.",
-        ProgramStatus.CouldNotCheck when item.Program.IsDriver => $"{Installed(item)} This is for one of the PC's own parts. AM Update doesn't check drivers yet.",
+        ProgramStatus.CouldNotCheck when item.Program.IsDriver => $"{Installed(item)} This is for one of the PC's own parts, so look on the Drivers tab.",
         _ => Installed(item),
     };
 

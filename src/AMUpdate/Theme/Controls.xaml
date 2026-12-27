@@ -159,6 +159,55 @@
         </Setter>
     </Style>
 
+    <!-- Big, clearly labelled tabs. The selected tab is dark with a mint underline. -->
+    <Style x:Key="MainTabControl" TargetType="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="24,12,24,0">
+                            <WrapPanel IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
+                        </Border>
+                        <ContentPresenter ContentSource="SelectedContent" Margin="{TemplateBinding Padding}" />
+                    </DockPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="MainTabItem" TargetType="TabItem">
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusOutline}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Tab" Background="Transparent" CornerRadius="6,6,0,0" Margin="0,0,6,0"
+                            Padding="22,12" BorderThickness="0,0,0,4" BorderBrush="Transparent">
+                        <ContentPresenter x:Name="Header" ContentSource="Header" RecognizesAccessKey="True"
+                                          TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Tab" Property="Background" Value="{StaticResource SubtleHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Tab" Property="Background" Value="{StaticResource DarkBrush}" />
+                            <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource MintBrush}" />
+                            <Setter TargetName="Header" Property="TextElement.Foreground" Value="{StaticResource OnDarkTextBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- A heading that opens and closes the list under it. The whole heading can be clicked. -->
     <Style x:Key="GroupExpander" TargetType="Expander">
         <Setter Property="Focusable" Value="False" />

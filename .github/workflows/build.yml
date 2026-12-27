@@ -64,9 +64,10 @@ jobs:
           copy publish\AMUpdate.exe C:\trial
           $logs = "$env:LOCALAPPDATA\AMSoftware\Update\logs"
           $app = Start-Process C:\trial\AMUpdate.exe -PassThru
-          for ($i = 0; $i -lt 90; $i++) {
+          for ($i = 0; $i -lt 120; $i++) {
             Start-Sleep 2
-            if (Select-String -Path "$logs\*.log" -Pattern 'Checked \d+ programs' -Quiet -ErrorAction SilentlyContinue) { break }
+            $done = 'Checked \d+ programs', 'Checked \d+ devices' | where { Select-String -Path "$logs\*.log" -Pattern $_ -Quiet -ErrorAction SilentlyContinue }
+            if ($done.Count -eq 2) { break }
           }
           Start-Sleep 2
           Stop-Process $app -Force

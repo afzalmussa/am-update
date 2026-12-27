@@ -81,3 +81,21 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 **The same kind of installer.** A Windows Installer file (.msi) is only offered for a copy that came from one. Audacity isn't on the list because version 4 changed kind, and installing it over version 3 would leave two copies.
 
 **Tell AM Software opens an email, and doesn't send anything itself.** The person sees exactly what would be sent. There's no server to run or keep private.
+
+## Phase 4: the driver scan
+
+**Every device, from Windows' own list.** The same devices Device Manager shows, as long as they're connected and use a driver or are missing one. Identical devices share a line.
+
+**Windows Update is the source.** It's the only place that has drivers from every maker, tested and signed by Microsoft, and matched to the exact device. The app asks the same question Settings asks for its optional updates, and leaves out any the person has hidden.
+
+**Only newer.** Windows Update sometimes offers a driver that's older than the maker's own. An older date is never newer. From the same maker, the version has to be higher too. Version numbers from two different makers can't be compared, so then only a later date counts. If there's any doubt, it isn't offered, and the log says why.
+
+**The version comes from the title.** Windows Update has no separate field for it.
+
+**Left alone:** firmware, drive controllers and drives, by the kind of device and also by name, for both the device and the driver being offered. A PC that can't start is much worse than an old driver.
+
+**Extension drivers** add to another driver instead of replacing it, so there's nothing to compare them with. They're only written in the log.
+
+**"Nothing newer from Windows Update", not "up to date".** The maker may have a newer one, which is what phase 5 looks at.
+
+**The free route is on the same screen.** Installing drivers from the app will be a Pro feature, so the screen says that Windows offers many of them free of charge and opens the right page.

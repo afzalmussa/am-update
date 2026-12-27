@@ -31,7 +31,7 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding ProductName}" FontFamily="{StaticResource HeadingFont}"
                                FontWeight="Bold" FontSize="24" Foreground="{StaticResource OnDarkTextBrush}" />
-                    <TextBlock Text="See which programs on this PC have a newer version, and update them" FontSize="15"
+                    <TextBlock Text="See which programs and drivers on this PC have a newer version" FontSize="15"
                                Foreground="{StaticResource OnDarkMutedTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </StackPanel>
@@ -45,7 +45,15 @@
                        Text="Test mode is on. The app will show what it would do, but nothing will be installed." />
         </Border>
 
-        <views:ProgramsView Grid.Row="2" DataContext="{Binding Programs}" />
+        <TabControl Grid.Row="2" Style="{StaticResource MainTabControl}" ItemContainerStyle="{StaticResource MainTabItem}"
+                    SelectedIndex="{Binding SelectedTab}">
+            <TabItem Header="Programs" AutomationProperties.Name="Programs">
+                <views:ProgramsView DataContext="{Binding Programs}" />
+            </TabItem>
+            <TabItem Header="Drivers" AutomationProperties.Name="Drivers">
+                <views:DriversView DataContext="{Binding Drivers}" />
+            </TabItem>
+        </TabControl>
 
         <!-- Footer -->
         <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"

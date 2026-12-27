@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Windows;
 using System.Windows.Threading;
 using AMUpdate.Core.Configuration;
+using AMUpdate.Core.Drivers;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Programs;
@@ -9,6 +10,7 @@ using AMUpdate.Core.Updates;
 using AMUpdate.Services;
 using AMUpdate.ViewModels;
 using AMUpdate.Views;
+using AMUpdate.Windows.Drivers;
 using AMUpdate.Windows.Platform;
 using AMUpdate.Windows.Programs;
 using AMUpdate.Windows.Updates;
@@ -74,8 +76,9 @@ public partial class App : Application
             OwnUpdaters.BuiltIn(),
             _log);
         var programs = new ProgramsViewModel(checker, updater, dialogs, shell, _log);
+        var drivers = new DriversViewModel(new DriverChecker(new WindowsDeviceList(_log), new WindowsUpdateDrivers(_log), _log), shell, _log);
 
-        var window = new MainWindow { DataContext = new MainViewModel(_log, shell, options, programs) };
+        var window = new MainWindow { DataContext = new MainViewModel(_log, shell, options, programs, drivers) };
         MainWindow = window;
         window.Closing += (_, args) =>
         {
@@ -84,7 +87,7 @@ public partial class App : Application
                 args.Cancel = true;
             }
         };
-        window.ContentRendered += async (_, _) => await programs.LoadAsync();
+        window.ContentRendered += async (_, _) => await Task.WhenAll(programs.LoadAsync(), drivers.LoadAsync());
         window.Show();
     }
 

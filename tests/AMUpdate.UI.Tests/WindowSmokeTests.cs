@@ -24,7 +24,7 @@ public class WindowSmokeTests
         {
             var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog());
             await programs.LoadAsync();
-            var content = Show(new MainWindow { DataContext = new MainViewModel(new MemoryLog(), new FakeShell(), AppOptions.Default, programs) }, width, height);
+            var content = Show(new MainWindow { DataContext = Screen(programs, AppOptions.Default) }, width, height);
 
             var texts = FindAll<TextBlock>(content).Select(t => t.Text).ToList();
             Assert.Contains("VLC media player", texts);
@@ -43,7 +43,7 @@ public class WindowSmokeTests
             var checker = new FakeChecker { Gate = new TaskCompletionSource() };
             var programs = new ProgramsViewModel(checker, new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog());
             var loading = programs.LoadAsync();
-            var content = Show(new MainWindow { DataContext = new MainViewModel(new MemoryLog(), new FakeShell(), new AppOptions(true, []), programs) }, 1040, 760);
+            var content = Show(new MainWindow { DataContext = Screen(programs, new AppOptions(true, [])) }, 1040, 760);
 
             Assert.Contains(FindAll<ProgressBar>(content), b => b.IsIndeterminate);
             Assert.Contains(FindAll<TextBlock>(content), t => t.Text.StartsWith("Test mode is on", StringComparison.Ordinal) && t.ActualHeight > 0);
@@ -63,7 +63,7 @@ public class WindowSmokeTests
             await programs.LoadAsync();
             var updating = programs.Groups[0].Programs[1].UpdateCommand.ExecuteAsync(null);
             await Task.Delay(50);
-            var content = Show(new MainWindow { DataContext = new MainViewModel(new MemoryLog(), new FakeShell(), AppOptions.Default, programs) }, 1040, 760);
+            var content = Show(new MainWindow { DataContext = Screen(programs, AppOptions.Default) }, 1040, 760);
 
             Assert.Contains(FindAll<TextBlock>(content), t => t.Text == "Downloading, 40% done." && t.ActualHeight > 0);
             Assert.Contains(FindAll<Button>(content), b => b.Content is "Stop" && b.ActualHeight > 0);
@@ -73,6 +73,28 @@ public class WindowSmokeTests
             await updating;
         });
     }
+
+    [Fact]
+    public async Task Main_window_lists_the_drivers()
+    {
+        await WpfHost.RunAsync(async () =>
+        {
+            var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog());
+            var screen = Screen(programs, AppOptions.Default);
+            await screen.Drivers.LoadAsync();
+            screen.SelectedTab = 1;
+            var content = Show(new MainWindow { DataContext = screen }, 1040, 1100);
+
+            var texts = FindAll<TextBlock>(content).Select(t => t.Text).ToList();
+            Assert.Contains("Newer driver available (2)", texts);
+            Assert.Contains("Realtek High Definition Audio", texts);
+            Assert.Contains(FindAll<Button>(content), b => b.Content is "Open optional updates" && b.ActualHeight > 0);
+            SavePicture(content, "drivers", 1040, 1100);
+        });
+    }
+
+    private static MainViewModel Screen(ProgramsViewModel programs, AppOptions options) =>
+        new(new MemoryLog(), new FakeShell(), options, programs, new DriversViewModel(new FakeDriverChecker(), new FakeShell(), new MemoryLog()));
 
     [Fact]
     public void Question_window_loads() =>

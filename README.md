@@ -4,11 +4,11 @@
 
 # AM Update
 
-AM Update lists every program installed on a Windows PC, shows which ones have a newer version, and updates them when you say so. It's made by [AM Software](https://www.amsoftware.uk), a small computer repair business.
+AM Update lists every program and driver on a Windows PC, shows which ones have a newer version, and updates programs when you say so. It's made by [AM Software](https://www.amsoftware.uk), a small computer repair business.
 
-It's still being built. Checking drivers comes next.
+It's still being built. Installing drivers comes later. For now it shows which ones Windows Update has.
 
-## What it does
+## Programs
 
 Every program gets one of these answers, so nothing goes missing without you knowing.
 
@@ -26,6 +26,20 @@ Click **Update** next to a program and AM Update shows exactly which version it 
 A few new versions come with a different kind of installer that can't update your copy. Those say so and link to the maker's website instead.
 
 The latest versions come from winget, the app installer that comes with Windows 10 and 11. For some programs winget doesn't recognise, AM Update has a list of its own, made fresh every day from the makers' websites. If neither knows a program, **Tell AM Software** opens an email you can send us so we can look at adding it. Parts of Windows itself aren't listed, because Windows Update looks after those.
+
+## Drivers
+
+A driver is the small program that lets Windows use one of the PC's parts, such as its graphics or Wi-Fi. The **Drivers** tab lists every device in and connected to the PC.
+
+| Answer | What it means |
+| --- | --- |
+| Newer driver available | Windows Update has a newer one. Both versions and dates are shown |
+| Not working properly | Windows says something is wrong with the device, or it has no driver, and Windows Update has nothing newer |
+| Nothing newer from Windows Update | The maker of the PC or the part might still have one |
+| Left alone on purpose | The PC's own start-up software (BIOS) and the parts that run its drives. AM Update never changes these |
+| Comes with Windows | Updated along with Windows |
+
+Windows offers many of these drivers free of charge under Settings > Windows Update > Advanced options > Optional updates, and there's a button that opens that page.
 
 ## Is it safe to use?
 
@@ -45,7 +59,7 @@ Windows 10 (version 1809 or later) or Windows 11, 64-bit, with an internet conne
 ## For developers
 
 - `src/AMUpdate.Core`: the program list, the checks, wording rules and logging. Targets plain `net10.0`, so it builds and tests on Linux.
-- `src/AMUpdate.Windows`: the Windows versions of the Core interfaces (installed programs, Store apps, winget).
+- `src/AMUpdate.Windows`: the Windows versions of the Core interfaces (installed programs, Store apps, winget, devices, Windows Update).
 - `src/AMUpdate`: the WPF app.
 - `data/own-updaters.json`: which programs are updated by something else, and which entries are only parts of other programs.
 - `data/app-list-rules.json`: where to look up the programs on AM Update's own list. `tools/AMUpdate.AppList` turns it into the signed list once a day (`.github/workflows/app-list.yml`). Setting that up is in [docs/releasing.md](docs/releasing.md).

@@ -43,3 +43,14 @@ The list is only published once the signing key is set up (see [docs/releasing.m
 4. **Tell AM Software.** Under **Couldn't check**, click the button. Your email program opens with the names filled in, addressed to contact@amsoftware.uk. Nothing is sent until you press Send. Drivers aren't in it.
 5. **No email program.** On a PC without one, it explains how to email us instead.
 6. **No internet.** With Wi-Fi off, the check still finishes.
+
+## Version 0.4 (phase 4): drivers
+
+1. **Two tabs.** Programs and Drivers. Both start checking when the app opens, and you can switch while they do.
+2. **Every device.** Open Device Manager next to the Drivers tab. Graphics, sound, network and Bluetooth should all be there with the same driver version (Properties > Driver).
+3. **Same as Windows.** Open Settings > Windows Update > Advanced options > Optional updates. Its drivers should be under **Newer driver available**, unless they're BIOS, firmware or for a drive, or the one you have is newer. The log explains each one.
+4. **The button.** **Open optional updates** opens that page.
+5. **Left alone.** Your SSD or hard drive and the BIOS or system firmware are under **Left alone on purpose**.
+6. **Something wrong.** Anything with a yellow triangle in Device Manager is under **Not working properly**, unless there's a newer driver for it.
+7. **No internet.** With Wi-Fi off, **Check again** says Windows Update didn't answer, and the devices are still listed.
+8. **Nothing changes.** This version only looks. Device Manager shows the same versions afterwards.

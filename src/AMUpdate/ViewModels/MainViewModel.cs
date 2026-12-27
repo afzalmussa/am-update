@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AMUpdate.ViewModels;
 
-public sealed partial class MainViewModel(IAppLog log, IShell shell, AppOptions options, ProgramsViewModel programs) : ObservableObject
+public sealed partial class MainViewModel(IAppLog log, IShell shell, AppOptions options, ProgramsViewModel programs, DriversViewModel drivers) : ObservableObject
 {
     public const string WebsiteAddress = "https://www.amsoftware.uk";
 
@@ -18,6 +18,11 @@ public sealed partial class MainViewModel(IAppLog log, IShell shell, AppOptions 
     public bool IsDryRun { get; } = options.DryRun;
 
     public ProgramsViewModel Programs { get; } = programs;
+
+    public DriversViewModel Drivers { get; } = drivers;
+
+    [ObservableProperty]
+    private int _selectedTab;
 
     [RelayCommand]
     private void OpenWebsite() => shell.OpenWebsite(WebsiteAddress);

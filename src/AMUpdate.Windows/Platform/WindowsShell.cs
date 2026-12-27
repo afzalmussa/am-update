@@ -19,6 +19,14 @@ public sealed class WindowsShell(IAppLog log) : IShell
         }
     }
 
+    public void OpenSettings(string address)
+    {
+        if (address.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase))
+        {
+            Start(address, null);
+        }
+    }
+
     public bool OpenEmail(string address) => address.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) && Start(address, null);
 
     private bool Start(string target, string? argument)
