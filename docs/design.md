@@ -161,3 +161,9 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 **The history is kept for everyone and shown with Pro,** so somebody who buys Pro later sees what was installed before. It also remembers the last restore point. It never leaves the PC, and the printed page is an ordinary web page that's opened from the person's own folder.
 
 **What the build proves.** GitHub's Windows machine adds the real task, starts the finished app the way the task would, and takes the task away again. The message itself, on a PC with Pro, has to be checked by hand (TESTING.md).
+
+## Phase 9: the first release
+
+**The version comes from the tag.** The release workflow builds `AMUpdate.exe` from a tag such as `v1.0.0` and attaches it with its checksum. The file name never changes, so the download link in the README always gets the newest one.
+
+**The checks nobody has done yet come first** in [releasing.md](releasing.md): installing a real driver, putting it back, and a real Pro key. The app shouldn't be sold before those have worked on a real PC.

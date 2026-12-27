@@ -1,0 +1,85 @@
+name: Release
+
+# Push a tag like v1.0.0, or publish a release with a new tag from the Releases page,
+# to build AMUpdate.exe and attach it to the GitHub Release for that tag.
+# If that ever doesn't start a run, use "Run workflow" on the Actions page and type the tag.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, for example v1.0.1. The tag must already exist."
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# One run per tag at a time, so two runs can't attach files to the same release at once.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: windows-latest
+    env:
+      # A run started by hand builds the tag that was typed in; otherwise the tag that was pushed.
+      # Scripts only read it through $env:TAG, so whatever is typed is never run as a command.
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      # Checked before anything else, so a mistyped tag fails straight away with a clear message.
+      - name: Work out the version from the tag
+        shell: pwsh
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "Tag '$env:TAG' should look like v1.2.3 or v1.2.3-beta.1"
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      # Always builds the tagged commit, also when started by hand from the Actions page.
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: dotnet test AMUpdate.sln -c Release -p:Version=${{ env.VERSION }} --logger GitHubActions
+
+      - name: Publish single-file app
+        run: dotnet publish src/AMUpdate -c Release -p:Version=${{ env.VERSION }} -o publish
+
+      # The file name must stay AMUpdate.exe so the "latest download" link never breaks.
+      - name: Check the file name and write a checksum
+        shell: pwsh
+        run: |
+          $exe = 'publish/AMUpdate.exe'
+          if (-not (Test-Path $exe)) { throw "publish/AMUpdate.exe was not produced" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  AMUpdate.exe" | Out-File publish/AMUpdate.exe.sha256 -Encoding ascii -NoNewline
+
+      # A release made on the Releases page already exists by the time this runs, so the
+      # files are added to it and its notes are kept. Otherwise the release is created here.
+      - name: Create the GitHub Release or add the files to it
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = @('publish/AMUpdate.exe', 'publish/AMUpdate.exe.sha256')
+          gh release view $env:TAG --json tagName 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG @files --clobber
+          }
+          else {
+            $flags = @('--title', $env:TAG, '--generate-notes')
+            if ($env:VERSION.Contains('-')) { $flags += '--prerelease' }
+            gh release create $env:TAG @files @flags
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Couldn't publish the release files" }

@@ -6,7 +6,9 @@
 
 AM Update lists every program and driver on a Windows PC, shows which ones have a newer version, and installs the new ones when you say so. It's made by [AM Software](https://www.amsoftware.uk), a small computer repair business.
 
-It's still being built.
+**[Download AMUpdate.exe](https://github.com/afzalmussa/am-update/releases/latest/download/AMUpdate.exe)**, the latest version. There's nothing to install: open it and it starts checking.
+
+![The Programs tab, with the programs that have an update at the top](docs/images/programs.png)
 
 ## Programs
 
@@ -42,6 +44,8 @@ A driver is the small program that lets Windows use one of the PC's parts, such 
 
 On a Dell, Alienware or Lenovo PC, AM Update also reads the maker's own list of drivers for that exact model. For NVIDIA GeForce RTX and GTX 16 cards it knows NVIDIA's newest version. Other makers don't publish a list it can read, so there's a link to their website instead.
 
+![The Drivers tab, with a link to Windows' own optional updates and the PC maker's website](docs/images/drivers.png)
+
 Windows offers many of these drivers free of charge under Settings > Windows Update > Advanced options > Optional updates, and there's a button that opens that page.
 
 ## Pro
@@ -62,6 +66,10 @@ When you click **Install** next to a driver:
 4. AM Update looks at the device again and tells you if Windows says it stopped working. It never restarts the PC by itself.
 
 **If something isn't right afterwards** at the bottom of the tab explains the ways back, and opens Device Manager or System Restore for you. Windows makes at most one restore point a day, so a second driver on the same day uses the point from earlier.
+
+## The warning you'll see when you open it
+
+**"Windows protected your PC".** Windows SmartScreen shows this for programs it hasn't seen many people use yet, especially ones without a code-signing certificate, which AM Update doesn't have yet. Click **More info**, check the file is called `AMUpdate.exe`, then click **Run anyway**.
 
 ## Is it safe to use?
 
@@ -100,7 +108,11 @@ dotnet publish src/AMUpdate -c Release -o publish
 
 `AMUpdate.exe --dry-run` does everything except install. Setting `AMUPDATE_REAL_UPDATE` to a list of winget ids makes one of the tests really update a program, which the build does on its own machine.
 
-Design decisions are in [docs/design.md](docs/design.md). How to try each version by hand is in [TESTING.md](TESTING.md).
+Design decisions are in [docs/design.md](docs/design.md). How to try each version by hand is in [TESTING.md](TESTING.md), and how to release one is in [docs/releasing.md](docs/releasing.md).
+
+## Need help?
+
+Email contact@amsoftware.uk.
 
 ## Licence
 

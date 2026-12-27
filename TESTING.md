@@ -11,7 +11,7 @@ Get the latest build from the **Actions** tab: open the newest "Build and test" 
 3. **Nothing missing.** Open Settings > Apps > Installed apps next to it. Every program there should be in one of AM Update's groups, apart from parts of Windows. Note any that aren't.
    Edge, OneDrive, WinRAR and Notepad++ should each be there once.
 4. **Updates.** Open a terminal and run `winget upgrade`. The programs it lists should be under **Update available**, unless they're under **Updated by something else**. Note any version numbers that differ.
-5. **Couldn't check.** Look at the number in this heading. These are the programs the next phases need another source for.
+5. **Couldn't check.** Look at the number in this heading. These are the programs AM Update's own list could cover next.
 6. **Links.** Click a link under **Couldn't check**. It opens the maker's website in your browser.
 7. **Updated by something else.** Steam games say Steam, and Store apps say the Microsoft Store.
 8. **Groups.** Clicking a heading opens and closes it. It also works with Tab and Space.
@@ -66,9 +66,9 @@ The list is only published once the signing key is set up (see [docs/releasing.m
 
 ## Version 0.6 (phase 6): Pro licence
 
-Pro isn't on sale until one of its features works. To test a real key, make one in Polar with a 100% discount code on the AM Update Pro product (never a real card), and switch the code off afterwards.
+To test a real key, make one in Polar with a 100% discount code on the AM Update Pro product (never a real card), and switch the code off afterwards.
 
-1. **Header.** The top right says "Free version" and has **Enter licence key**. There's no **Get Pro** button yet, on purpose.
+1. **Header.** The top right says "Free version" and has **Enter licence key**. From version 0.7 there's a **Get Pro** button too.
 2. **A wrong-looking key.** Type `hello` and click **Activate**. It says the key doesn't look right, and nothing is sent.
 3. **Another app's key.** Paste an AM Keep Safe, AM Speed Up or AM New PC key. It's turned down, and that key's PC count in Polar doesn't go up.
 4. **The real key.** Paste the AM Update Pro key. The header changes to "Pro" and the window shows how many PCs it can be used on. `licence.dat` appears in `%LocalAppData%\AMSoftware\Update`.
@@ -110,3 +110,10 @@ Do these on a PC you can afford to spend an evening on, with anything important 
 11. **Weekly check off.** Switch it off. The task has gone from Task Scheduler.
 12. **History.** Everything you installed is on the Pro tab, newest first, with both versions. **Print or save** opens it in the browser, where you can print it or save it as a PDF.
 13. **Pro removed.** Use **Remove this PC** in the licence window. Skipped programs are offered again and the weekly check switches itself off. Enter the key again and the skip list is back.
+
+## Version 1.0 (phase 9): the first release
+
+1. **The checks at the top of [docs/releasing.md](docs/releasing.md).** They come first, because the driver installs have never been tried on a real PC.
+2. **Everything above once more** with the exe from the latest build of `main`.
+3. **After the release is published,** download `AMUpdate.exe` with the link in the README. The version at the bottom right says 1.0.0.
+4. **Weekly check after updating.** If the weekly check was on in an earlier version, open 1.0.0 once. The log says the weekly check will use 1.0.0 from now on.
