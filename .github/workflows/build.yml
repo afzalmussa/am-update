@@ -75,6 +75,12 @@ jobs:
           if (dir C:\trial -Force | where Name -ne AMUpdate.exe) { throw "The app left a file behind." }
           if (-not (Select-String -Path "$logs\*.log" -Pattern 'recognised [1-9]' -Quiet)) { throw "winget didn't answer." }
 
+      # Adds the weekly check to this machine's Task Scheduler, runs the app the way that would, and takes it away again.
+      - name: Try the weekly check for real
+        env:
+          AMUPDATE_REAL_WEEKLY: ${{ github.workspace }}\publish\AMUpdate.exe
+        run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealWeeklyTests" --logger "console;verbosity=detailed"
+
       # Updates one program that's already on the build machine, to show that installing through winget works.
       - name: Update a program for real
         continue-on-error: true

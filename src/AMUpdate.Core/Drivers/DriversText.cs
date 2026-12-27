@@ -1,5 +1,6 @@
 using System.Globalization;
 using AMUpdate.Core.Makers;
+using AMUpdate.Core.Pro;
 
 namespace AMUpdate.Core.Drivers;
 
@@ -26,6 +27,7 @@ public static class DriversText
         DriverStatus.MakerHasNewer => "Newer on the maker's website",
         DriverStatus.NeedsAttention => "Not working properly",
         DriverStatus.NothingNewer => "Nothing newer found",
+        DriverStatus.Skipped => ProText.SkipHeading,
         DriverStatus.LeftAlone => "Left alone on purpose",
         DriverStatus.FromWindows => "Comes with Windows",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
@@ -37,6 +39,7 @@ public static class DriversText
         DriverStatus.MakerHasNewer => "Windows Update has nothing newer for these, but the maker of the PC or the graphics card does. The links above go to the right websites. If everything works, there's no need to change them.",
         DriverStatus.NeedsAttention => "Windows says there's something wrong with these, and Windows Update doesn't have a newer driver. The PC maker's website is the next place to look.",
         DriverStatus.NothingNewer => "Windows Update has no newer driver for these, and neither does the PC maker's list if AM Update could read one.",
+        DriverStatus.Skipped => ProText.SkipExplanation,
         DriverStatus.LeftAlone => "These are the PC's own start-up software and the parts that run its drives. If an update to one of these goes wrong, the PC may not start, so AM Update never changes them. If you need to, use the PC maker's own instructions.",
         DriverStatus.FromWindows => "These use drivers that are part of Windows, which Windows Update looks after.",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),

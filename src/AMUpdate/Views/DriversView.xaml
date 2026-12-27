@@ -11,9 +11,16 @@
         <DataTemplate x:Key="DriverRow" DataType="{x:Type vm:DriverViewModel}">
             <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10">
                 <DockPanel>
+                    <CheckBox DockPanel.Dock="Left" Style="{StaticResource ChoiceCheckBox}" VerticalAlignment="Top" AutomationProperties.Name="{Binding TickName}"
+                              IsChecked="{Binding IsTicked}" IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Not}}"
+                              Visibility="{Binding CanInstall, Converter={StaticResource BoolToVisibility}}" />
                     <Button DockPanel.Dock="Right" Content="Install" AutomationProperties.Name="{Binding InstallName}"
                             Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0"
                             Command="{Binding InstallCommand}" IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Not}}"
+                            Visibility="{Binding CanInstall, Converter={StaticResource BoolToVisibility}}" />
+                    <Button DockPanel.Dock="Right" Content="{Binding SkipText}" AutomationProperties.Name="{Binding SkipName}"
+                            Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Command="{Binding SkipCommand}" IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Not}}"
                             Visibility="{Binding CanInstall, Converter={StaticResource BoolToVisibility}}" />
                     <Button DockPanel.Dock="Right" Content="Stop" AutomationProperties.Name="{Binding StopName}"
                             Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0"
@@ -115,8 +122,11 @@
                     </StackPanel>
                 </Border>
 
-                <Button Content="Check again" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,0,0,20"
-                        Command="{Binding CheckAgainCommand}" />
+                <WrapPanel Margin="0,0,0,12">
+                    <Button Content="{Binding Batch.DriversText}" Style="{StaticResource PrimaryButton}" Margin="0,0,12,8"
+                            Command="{Binding Batch.InstallDriversCommand}" Visibility="{Binding Batch.ShowDrivers, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                    <Button Content="Check again" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8" Command="{Binding CheckAgainCommand}" />
+                </WrapPanel>
 
                 <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource DriverGroup}" Focusable="False" />
 

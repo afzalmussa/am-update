@@ -19,6 +19,9 @@ public enum ProgramStatus
 
     UpToDate,
 
+    /// <summary>There's an update, but the person asked not to be offered it.</summary>
+    Skipped,
+
     /// <summary>Not a program in its own right. It came with another program or with Windows, and nothing newer is known.</summary>
     Part,
 }

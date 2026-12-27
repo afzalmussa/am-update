@@ -17,6 +17,11 @@ public sealed record AppOptions(bool DryRun, IReadOnlyList<string> UnknownArgume
 
     public string? InstallDriversFor { get; init; }
 
+    /// <summary>Used by the scheduled task. Checks without a window, and shows a message only if there's something new.</summary>
+    public const string WeeklyCheckFlag = "--weekly-check";
+
+    public bool WeeklyCheck { get; init; }
+
     public static AppOptions Default { get; } = new(false, []);
 
     public static AppOptions Parse(IEnumerable<string>? args)
@@ -25,6 +30,7 @@ public sealed record AppOptions(bool DryRun, IReadOnlyList<string> UnknownArgume
         var unknown = new List<string>();
         string? installFor = null;
         var isName = false;
+        var weekly = false;
 
         foreach (var raw in args ?? [])
         {
@@ -55,12 +61,15 @@ public sealed record AppOptions(bool DryRun, IReadOnlyList<string> UnknownArgume
                 case InstallDriversFlag:
                     isName = true;
                     break;
+                case WeeklyCheckFlag:
+                    weekly = true;
+                    break;
                 default:
                     unknown.Add(arg);
                     break;
             }
         }
 
-        return new AppOptions(dryRun, unknown) { InstallDriversFor = installFor };
+        return new AppOptions(dryRun, unknown) { InstallDriversFor = installFor, WeeklyCheck = weekly };
     }
 }

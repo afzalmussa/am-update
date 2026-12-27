@@ -94,3 +94,19 @@ Do these on a PC you can afford to spend an evening on, with anything important 
 11. **Stop.** Click **Stop** during a large download, such as graphics. The driver isn't installed.
 12. **Close.** Click X while a driver is being installed. AM Update asks first.
 13. **Standard account.** On a Windows account that isn't an administrator, Windows asks for an administrator's password, and the install works.
+
+## Version 0.8 (phase 8): the Pro tab
+
+1. **Free version.** With no licence, the **Pro** tab says what Pro adds and its price. There are no tick boxes or **Skip** links on the other tabs, and updating one program still works.
+2. **With Pro.** Every program that can be updated is ticked. Drivers aren't. Untick a few programs and the button at the top counts them.
+3. **Several programs.** Leave two or three small ones ticked and click the button. One question lists them all. Say no first: nothing happens. Then say yes. They go one after another, and the strip at the bottom says which one it's on, whichever tab is open.
+4. **One that fails.** Leave one of them open, or say no to Windows for it. The others still go in, and the strip says how many didn't.
+5. **Stop after this one.** Click it part way through. The current one finishes and the rest stay as they were.
+6. **Programs and drivers together.** Only once the driver tests for version 0.7 have gone well. Tick a driver and use the button on the Pro tab. The programs go first, and one restore point is made before the drivers.
+7. **Skip.** Click **Skip** next to a program. It moves to **Skipped**, and the other ticks stay as they were. It's still skipped after closing and opening AM Update. On the Pro tab, **Offer it again** brings it back.
+8. **Weekly check on.** Switch it on. It says when the next one is. Task Scheduler has "AM Update weekly check for" with your name.
+9. **Weekly check now.** Close AM Update, right-click that task and choose Run. After a few minutes a message says what's new. **Open AM Update** opens it. Run the task again: this time there's no message, and the log says why.
+10. **Weekly check while it's open.** Run the task with AM Update open. Nothing appears, and the log says so.
+11. **Weekly check off.** Switch it off. The task has gone from Task Scheduler.
+12. **History.** Everything you installed is on the Pro tab, newest first, with both versions. **Print or save** opens it in the browser, where you can print it or save it as a PDF.
+13. **Pro removed.** Use **Remove this PC** in the licence window. Skipped programs are offered again and the weekly check switches itself off. Enter the key again and the skip list is back.

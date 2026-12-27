@@ -17,6 +17,10 @@ public static class UpdateText
 
     public const string Gone = "AM Update couldn't find the update just now. Click Check again to refresh the list. Nothing on this PC was changed.";
 
+    public const string GoneShort = "Not updated, because the update couldn't be found just now. Click Check again to refresh the list.";
+
+    public const string Waiting = "Waiting its turn.";
+
     public const string CloseHeading = "Close while an update is running?";
 
     public const string Close =

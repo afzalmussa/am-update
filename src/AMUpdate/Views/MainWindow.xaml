@@ -20,12 +20,13 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Header: logo, name, what the app is for and the licence. -->
         <Border Grid.Row="0" Background="{StaticResource DarkBrush}" Padding="24,14">
-            <DockPanel LastChildFill="False">
-                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal" Margin="16,0,0,0">
                     <Border BorderBrush="{StaticResource MintBrush}" BorderThickness="1" CornerRadius="16"
                             Padding="14,5" Margin="0,4,12,4" VerticalAlignment="Center">
                         <TextBlock Text="{Binding LicenceStatusText}" Foreground="{StaticResource MintBrush}" FontWeight="SemiBold" FontSize="15" />
@@ -34,17 +35,17 @@
                             Visibility="{Binding CanGetPro, Converter={StaticResource BoolToVisibility}}" />
                     <Button Content="Enter licence key" Style="{StaticResource HeaderButton}" Command="{Binding EnterLicenceKeyCommand}" Margin="0,4,0,4" />
                 </WrapPanel>
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Image Source="pack://application:,,,/AMUpdate;component/Assets/am-icon-on-dark.png"
+                <DockPanel VerticalAlignment="Center">
+                    <Image DockPanel.Dock="Left" Source="pack://application:,,,/AMUpdate;component/Assets/am-icon-on-dark.png"
                            Width="52" Height="52" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"
                            AutomationProperties.Name="AM Software logo" />
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding ProductName}" FontFamily="{StaticResource HeadingFont}"
                                    FontWeight="Bold" FontSize="24" Foreground="{StaticResource OnDarkTextBrush}" />
-                        <TextBlock Text="See which programs and drivers on this PC have a newer version" FontSize="15"
+                        <TextBlock Text="Keep the programs and drivers on this PC up to date" FontSize="15"
                                    Foreground="{StaticResource OnDarkMutedTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
-                </StackPanel>
+                </DockPanel>
             </DockPanel>
         </Border>
 
@@ -64,10 +65,25 @@
             <TabItem Header="Drivers" AutomationProperties.Name="Drivers">
                 <views:DriversView DataContext="{Binding Drivers}" />
             </TabItem>
+            <TabItem Header="Pro" AutomationProperties.Name="Pro">
+                <views:ProView DataContext="{Binding Pro}" />
+            </TabItem>
         </TabControl>
 
+        <!-- Updating several in one go, shown whichever tab is open. -->
+        <Border Grid.Row="3" Background="{StaticResource StatusInfoBackgroundBrush}" BorderBrush="{StaticResource StatusInfoBrush}"
+                BorderThickness="0,1,0,0" Padding="24,10"
+                Visibility="{Binding Batch.HasStatus, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{Binding Batch.StopText}" Style="{StaticResource SecondaryButton}" Margin="16,0,0,0" VerticalAlignment="Center"
+                        Command="{Binding Batch.StopCommand}" Visibility="{Binding Batch.IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Text="{Binding Batch.StatusText}" Style="{StaticResource BodyText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Border>
+
         <!-- Footer -->
-        <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+        <Border Grid.Row="4" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="0,1,0,0" Padding="24,8">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">

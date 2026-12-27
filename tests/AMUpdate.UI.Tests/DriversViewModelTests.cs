@@ -16,7 +16,7 @@ public class DriversViewModelTests
     private async Task<DriversViewModel> Load(bool pro = false)
     {
         var licence = new LicenceManager(new ScriptedLicenceService(), new MemoryStore(), new MemoryLog(), pro);
-        var screen = new DriversViewModel(_checker, _updater, licence, _dialogs, _shell, new MemoryLog(), _turn);
+        var screen = new DriversViewModel(_checker, _updater, Tools.Pro(licence), _dialogs, _shell, new MemoryLog(), _turn);
         screen.Follow();
         await screen.LoadAsync();
         return screen;
@@ -27,7 +27,8 @@ public class DriversViewModelTests
     {
         var screen = await Load();
 
-        Assert.Equal(Enum.GetValues<DriverStatus>(), screen.Groups.Select(g => g.Status));
+        // Skipped only appears once the person has skipped something.
+        Assert.Equal(Enum.GetValues<DriverStatus>().Where(s => s != DriverStatus.Skipped), screen.Groups.Select(g => g.Status));
         Assert.Equal([true, true, true, false, false, false], screen.Groups.Select(g => g.IsOpen));
         Assert.Equal("Newer driver available (2)", screen.Groups[0].Title);
         Assert.False(screen.HasNote);
@@ -165,8 +166,8 @@ public class DriversViewModelTests
     {
         _updater.Gate = new TaskCompletionSource();
         var screen = await Load(pro: true);
-        var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), _dialogs, _shell, new MemoryLog(), _turn);
-        programs.FollowTurn();
+        var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), _dialogs, _shell, new MemoryLog(), _turn, Tools.Pro());
+        programs.Follow();
         await programs.LoadAsync();
         var driver = screen.Groups[0].Drivers[0];
         var installing = driver.InstallCommand.ExecuteAsync(null);

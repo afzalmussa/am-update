@@ -145,3 +145,19 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 **The PC only restarts when the person clicks Restart now and says yes.**
 
 **What the build proves.** On GitHub's Windows 11 machine, the real System Restore is switched on and makes a point, and a real Windows Update goes through the same download and install steps. No build machine has a newer driver, so a real driver install and going back afterwards have to be checked by hand (TESTING.md).
+
+## Phase 8: the Pro tab
+
+**One question for everything.** The person ticks what they want, and one question lists it all with the versions. Programs start ticked, because updating them is why most people are here. Drivers start unticked, because there's no rush to change one that works.
+
+**Programs first, then drivers.** A driver can need a restart before Windows will install anything else. A program that fails doesn't stop the next one, because they have nothing to do with each other. A driver that goes wrong stops the drivers after it, as in phase 7, and one restore point covers them all.
+
+**Skipping is by version.** A skipped version stays skipped, and a newer one is offered again unless the person ticks "Skip newer ones too". Skipped ones are still listed, in a group of their own, so nothing goes missing. Programs are remembered by winget's id where there is one, because the name often has the version in it.
+
+**The weekly check only looks.** It's a task in Windows' Task Scheduler that runs as the person, without administrator permission, while they're signed in. It says something only if there's a version it hasn't mentioned before. If the window is open, it doesn't run.
+
+**The weekly check has its own copy of the app,** in the person's AM Update folder, so it still works if the download is moved or deleted. Opening a newer AM Update brings that copy up to date. Switching the check off deletes both.
+
+**The history is kept for everyone and shown with Pro,** so somebody who buys Pro later sees what was installed before. It also remembers the last restore point. It never leaves the PC, and the printed page is an ordinary web page that's opened from the person's own folder.
+
+**What the build proves.** GitHub's Windows machine adds the real task, starts the finished app the way the task would, and takes the task away again. The message itself, on a PC with Pro, has to be checked by hand (TESTING.md).

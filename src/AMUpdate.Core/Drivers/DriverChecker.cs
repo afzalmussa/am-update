@@ -19,6 +19,9 @@ public enum DriverStatus
     /// <summary>Windows Update has nothing newer. The maker of the PC or the part still might.</summary>
     NothingNewer,
 
+    /// <summary>There's a newer driver, but the person asked not to be offered it.</summary>
+    Skipped,
+
     /// <summary>Firmware and drive controllers, which AM Update never changes.</summary>
     LeftAlone,
 

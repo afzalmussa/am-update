@@ -9,7 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AMUpdate.ViewModels;
 
-public sealed partial class MainViewModel(IAppLog log, IShell shell, AppOptions options, ProgramsViewModel programs, DriversViewModel drivers,
+public sealed partial class MainViewModel(IAppLog log, IShell shell, AppOptions options, ProgramsViewModel programs, DriversViewModel drivers, ProViewModel pro,
     LicenceManager licence, IDialogService dialogs, AppSettings settings) : ObservableObject
 {
     public const string WebsiteAddress = "https://www.amsoftware.uk";
@@ -23,6 +23,10 @@ public sealed partial class MainViewModel(IAppLog log, IShell shell, AppOptions 
     public ProgramsViewModel Programs { get; } = programs;
 
     public DriversViewModel Drivers { get; } = drivers;
+
+    public ProViewModel Pro { get; } = pro;
+
+    public BatchViewModel Batch => Pro.Batch;
 
     [ObservableProperty]
     private int _selectedTab;

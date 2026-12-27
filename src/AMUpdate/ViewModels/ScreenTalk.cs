@@ -4,11 +4,11 @@ using AMUpdate.Services;
 namespace AMUpdate.ViewModels;
 
 /// <summary>Shows how an install is going and asks its questions, on the window's own thread.</summary>
-internal sealed class ScreenTalk(DriverViewModel driver, IDialogService dialogs) : IDriverTalk
+internal sealed class ScreenTalk(Action<DriverProgress> show, IDialogService dialogs) : IDriverTalk
 {
     private readonly SynchronizationContext? _screen = SynchronizationContext.Current;
 
-    public void Report(DriverProgress progress) => OnScreen(() => driver.Show(progress.Stage));
+    public void Report(DriverProgress progress) => OnScreen(() => show(progress));
 
     public Task<bool> AskAsync(DriverQuestion question, string? detail = null)
     {

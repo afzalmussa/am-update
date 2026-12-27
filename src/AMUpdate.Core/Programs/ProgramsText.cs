@@ -1,3 +1,5 @@
+using AMUpdate.Core.Pro;
+
 namespace AMUpdate.Core.Programs;
 
 /// <summary>The words on the Programs screen. Kept together so the wording rules can check them.</summary>
@@ -18,6 +20,7 @@ public static class ProgramsText
         ProgramStatus.CouldNotCheck => "Couldn't check",
         ProgramStatus.UpdatesItself => "Updated by something else",
         ProgramStatus.UpToDate => "Up to date",
+        ProgramStatus.Skipped => ProText.SkipHeading,
         ProgramStatus.Part => "Parts of other programs",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
     };
@@ -29,6 +32,7 @@ public static class ProgramsText
         ProgramStatus.CouldNotCheck => "AM Update couldn't find the latest version of these. If there's a link, it goes to the website the program gave Windows.",
         ProgramStatus.UpdatesItself => "Something else on this PC updates these, so AM Update leaves them alone.",
         ProgramStatus.UpToDate => "You have the latest version AM Update knows about.",
+        ProgramStatus.Skipped => ProText.SkipExplanation,
         ProgramStatus.Part => "These aren't programs you'd open. They came with other programs or with Windows, and are normally updated along with them. AM Update couldn't look up a newer version.",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
     };
@@ -37,7 +41,7 @@ public static class ProgramsText
     {
         ProgramStatus.UpdateAvailable when item.InstallVersion is null =>
             $"You have {item.Program.Version ?? "an older version"}. The latest is {item.LatestVersion}, but it comes with a different kind of installer, so get it from the maker's website.",
-        ProgramStatus.UpdateAvailable => $"You have {item.Program.Version ?? "an older version"}. The latest is {item.LatestVersion}.",
+        ProgramStatus.UpdateAvailable or ProgramStatus.Skipped => $"You have {item.Program.Version ?? "an older version"}. The latest is {item.LatestVersion}.",
         ProgramStatus.VersionUnknown => $"The latest is {item.LatestVersion}.",
         ProgramStatus.UpdatesItself => $"Updated by {item.Updater}.",
         ProgramStatus.CouldNotCheck when item.Program.IsDriver => $"{Installed(item)} This is for one of the PC's own parts, so look on the Drivers tab.",

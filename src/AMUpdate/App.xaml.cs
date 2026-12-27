@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
@@ -9,6 +10,7 @@ using AMUpdate.Core.Licensing;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Makers;
 using AMUpdate.Core.OwnList;
+using AMUpdate.Core.Pro;
 using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
 using AMUpdate.Services;
@@ -18,6 +20,7 @@ using AMUpdate.Windows.Drivers;
 using AMUpdate.Windows.Licensing;
 using AMUpdate.Windows.Makers;
 using AMUpdate.Windows.Platform;
+using AMUpdate.Windows.Pro;
 using AMUpdate.Windows.Programs;
 using AMUpdate.Windows.Updates;
 
@@ -49,6 +52,23 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
+        if (options.WeeklyCheck)
+        {
+            // Nothing closes the app until the check decides whether there's anything to say.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (Mutex.TryOpenExisting(SingleInstanceName, out var open))
+            {
+                // The person can see everything in the window already.
+                open.Dispose();
+                _log.Info("The weekly check started while AM Update was open, so it didn't run this time.");
+                Shutdown();
+                return;
+            }
+
+            Start(options, _log);
+            return;
+        }
+
         _singleInstance = new Mutex(initiallyOwned: true, SingleInstanceName, out var isFirstInstance);
         if (!isFirstInstance)
         {
@@ -63,26 +83,31 @@ public partial class App : Application
             return;
         }
 
-        _log.Info($"{AppInfo.ProductName} {AppInfo.Version} started on {Environment.OSVersion.VersionString} " +
+        Start(options, _log);
+    }
+
+    private void Start(AppOptions options, IAppLog log)
+    {
+        log.Info($"{AppInfo.ProductName} {AppInfo.Version} started on {Environment.OSVersion.VersionString} " +
                   $"from {Environment.ProcessPath}. Dry run: {(options.DryRun ? "yes, nothing will be installed" : "no")}.");
         if (options.UnknownArguments.Count > 0)
         {
-            _log.Warning($"Ignored unrecognised command-line arguments: {string.Join(' ', options.UnknownArguments)}");
+            log.Warning($"Ignored unrecognised command-line arguments: {string.Join(' ', options.UnknownArguments)}");
         }
 
         // Checking only reads. Nothing is installed until the person clicks the button for it and then says yes.
         var dialogs = new DialogService();
         var http = new HttpClient();
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"AMUpdate/{AppInfo.Version}");
-        IProgramUpdater updater = new ProgramUpdater(new WingetUpdater(_log), new OwnListUpdater(http, _log));
-        IDriverUpdater driverUpdater = new DriverHelper(Environment.ProcessPath ?? "AMUpdate.exe", _log);
+        IProgramUpdater updater = new ProgramUpdater(new WingetUpdater(log), new OwnListUpdater(http, log));
+        IDriverUpdater driverUpdater = new DriverHelper(Environment.ProcessPath ?? "AMUpdate.exe", log);
         if (options.DryRun)
         {
-            updater = new DryRunUpdater(updater, _log);
-            driverUpdater = new DryRunDriverUpdater(_log);
+            updater = new DryRunUpdater(updater, log);
+            driverUpdater = new DryRunDriverUpdater(log);
         }
 
-        var shell = new WindowsShell(_log);
+        var shell = new WindowsShell(log);
 
         // Checking a licence sends only the key, AM Software's Polar organisation id and a random
         // label for this PC. Nothing about the PC or what's on it.
@@ -91,39 +116,44 @@ public partial class App : Application
         var licence = new LicenceManager(
             new PolarLicenceService(PolarLicenceService.CreateHttpClient(polar), polar),
             new DpapiLicenceStore(AppPaths.Licence),
-            _log,
+            log,
             DeveloperMode.IsOn());
-        _log.Info($"Licence: {licence.Current.State}.");
+        log.Info($"Licence: {licence.Current.State}.");
         dialogs.Licence = new LicenceViewModel(licence, dialogs, shell, settings);
 
         var turn = new InstallTurn();
         var registry = new WindowsRegistryReader();
-        var ownList = new OnlineAppList(http, _log);
+        var ownList = new OnlineAppList(http, log);
         var checker = new ProgramChecker(
-            [new InstalledProgramReader(registry, _log), new StoreAppReader(_log)],
-            new WingetCatalogue(_log),
+            [new InstalledProgramReader(registry, log), new StoreAppReader(log)],
+            new WingetCatalogue(log),
             ownList,
             OwnUpdaters.BuiltIn(),
-            _log);
-        var programs = new ProgramsViewModel(checker, updater, dialogs, shell, _log, turn);
-        programs.FollowTurn();
+            log);
         var windows = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? "Windows 11" : "Windows 10";
-        var drivers = new DriversViewModel(
-            new DriverChecker(
-                new WindowsDeviceList(_log),
-                new WindowsUpdateDrivers(_log),
-                new MakerDriverFinder(PcModel.Read(registry, _log), [new DellList(http, new WindowsCabinet(), windows), new LenovoList(http, windows)], _log),
-                ownList,
-                _log),
-            driverUpdater,
-            licence,
-            dialogs,
-            shell,
-            _log,
-            turn);
-        drivers.Follow();
+        var driverChecker = new DriverChecker(
+            new WindowsDeviceList(log),
+            new WindowsUpdateDrivers(log),
+            new MakerDriverFinder(PcModel.Read(registry, log), [new DellList(http, new WindowsCabinet(), windows), new LenovoList(http, windows)], log),
+            ownList,
+            log);
+        var pro = new ProTools(licence, new SkipList(AppPaths.Skipped, log), new History(AppPaths.History, log));
+        if (options.WeeklyCheck)
+        {
+            _ = RunWeeklyCheckAsync(licence, new WeeklyCheckRun(checker, driverChecker, pro.Skips, pro.History, AppPaths.WeeklySeen, log), dialogs, log);
+            return;
+        }
 
-        var viewModel = new MainViewModel(_log, shell, options, programs, drivers, licence, dialogs, settings);
+        var programs = new ProgramsViewModel(checker, updater, dialogs, shell, log, turn, pro);
+        var drivers = new DriversViewModel(driverChecker, driverUpdater, pro, dialogs, shell, log, turn);
+        var batch = new BatchViewModel(programs, drivers, pro, turn, dialogs, log);
+        var weekly = new WindowsWeeklyCheckSchedule(Environment.ProcessPath ?? "AMUpdate.exe", AppPaths.WeeklyCopy, WindowsWeeklyCheckSchedule.TaskName, log);
+        var proTab = new ProViewModel(pro, batch, weekly, dialogs, shell, log, settings, AppPaths.HistoryPage);
+        programs.Follow();
+        drivers.Follow();
+        proTab.Follow();
+
+        var viewModel = new MainViewModel(log, shell, options, programs, drivers, proTab, licence, dialogs, settings);
         viewModel.FollowLicence();
         var window = new MainWindow { DataContext = viewModel };
         MainWindow = window;
@@ -140,8 +170,39 @@ public partial class App : Application
                 args.Cancel = true;
             }
         };
-        window.ContentRendered += async (_, _) => await Task.WhenAll(viewModel.CheckLicenceInBackground(), programs.LoadAsync(), drivers.LoadAsync());
+        window.ContentRendered += async (_, _) => await Task.WhenAll(viewModel.CheckLicenceInBackground(), programs.LoadAsync(), drivers.LoadAsync(), proTab.LoadAsync());
         window.Show();
+    }
+
+    /// <summary>
+    /// Started by Windows once a week. There's no window unless something is new, and nothing is ever installed.
+    /// </summary>
+    private async Task RunWeeklyCheckAsync(LicenceManager licence, WeeklyCheckRun check, IDialogService dialogs, IAppLog log)
+    {
+        try
+        {
+            try
+            {
+                await licence.CheckIfDueAsync();
+            }
+            catch (Exception ex)
+            {
+                log.Warning("The licence check didn't finish.", ex);
+            }
+
+            if (await Task.Run(() => check.RunAsync(licence.Current.IsPro)) is { } news &&
+                dialogs.Confirm(ProText.NoticeHeading(news), ProText.NoticeBody(news), ProText.NoticeOpen, ProText.NoticeLater))
+            {
+                log.Info("The person opened AM Update from the weekly check's message.");
+                using var _ = Process.Start(Environment.ProcessPath ?? "AMUpdate.exe");
+            }
+        }
+        catch (Exception ex)
+        {
+            log.Error("The weekly check didn't finish.", ex);
+        }
+
+        Shutdown();
     }
 
     /// <summary>

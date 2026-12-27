@@ -24,7 +24,7 @@ public class WindowSmokeTests
     {
         await WpfHost.RunAsync(async () =>
         {
-            var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn());
+            var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn(), Tools.Pro());
             await programs.LoadAsync();
             var content = Show(new MainWindow { DataContext = Screen(programs, AppOptions.Default) }, width, height);
 
@@ -43,7 +43,7 @@ public class WindowSmokeTests
         await WpfHost.RunAsync(async () =>
         {
             var checker = new FakeChecker { Gate = new TaskCompletionSource() };
-            var programs = new ProgramsViewModel(checker, new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn());
+            var programs = new ProgramsViewModel(checker, new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn(), Tools.Pro());
             var loading = programs.LoadAsync();
             var content = Show(new MainWindow { DataContext = Screen(programs, new AppOptions(true, [])) }, 1040, 760);
 
@@ -61,7 +61,7 @@ public class WindowSmokeTests
         await WpfHost.RunAsync(async () =>
         {
             var updater = new FakeUpdater { Gate = new TaskCompletionSource() };
-            var programs = new ProgramsViewModel(new FakeChecker(), updater, new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn());
+            var programs = new ProgramsViewModel(new FakeChecker(), updater, new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn(), Tools.Pro());
             await programs.LoadAsync();
             var updating = programs.Groups[0].Programs[1].UpdateCommand.ExecuteAsync(null);
             await Task.Delay(50);
@@ -81,7 +81,7 @@ public class WindowSmokeTests
     {
         await WpfHost.RunAsync(async () =>
         {
-            var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn());
+            var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn(), Tools.Pro());
             var screen = Screen(programs, AppOptions.Default);
             await screen.Drivers.LoadAsync();
             screen.SelectedTab = 1;
@@ -100,7 +100,7 @@ public class WindowSmokeTests
     {
         await WpfHost.RunAsync(async () =>
         {
-            var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn());
+            var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn(), Tools.Pro());
             var updater = new FakeDriverUpdater { Outcome = DriverOutcome.InstalledNeedsRestart };
             var screen = Screen(programs, AppOptions.Default, pro: true, updater);
             await screen.Drivers.LoadAsync();
@@ -121,6 +121,55 @@ public class WindowSmokeTests
         });
     }
 
+    [Theory]
+    [InlineData(false, 900)]
+    [InlineData(true, 1500)]
+    public Task Main_window_shows_the_Pro_tab(bool isPro, int height) => WpfHost.RunAsync(async () =>
+    {
+        var screens = new AllScreens(isPro);
+        await screens.LoadAsync();
+        if (isPro)
+        {
+            await screens.ProTab.ToggleWeeklyCommand.ExecuteAsync(null);
+            await screens.Batch.UpdateProgramsCommand.ExecuteAsync(null);
+            screens.Pro.Skips.Skip(Samples.Programs[2]);
+            screens.Drivers.Groups[0].Drivers[1].SkipCommand.Execute(null);
+            screens.ProTab.Skipped[1].EveryVersion = true;
+            screens.Drivers.Groups[0].Drivers[0].IsTicked = true;
+        }
+
+        screens.Main.SelectedTab = 2;
+        var content = Show(new MainWindow { DataContext = screens.Main }, 1040, height);
+        Assert.Contains(FindAll<Button>(content), b => b.Content is string text && text == (isPro ? "Update 1 driver" : "Get AM Update Pro") && b.ActualHeight > 0);
+        SavePicture(content, isPro ? "pro-on" : "pro-off", 1040, height);
+    });
+
+    [Fact]
+    public Task Main_window_shows_several_updates_running() => WpfHost.RunAsync(async () =>
+    {
+        var screens = new AllScreens(true);
+        await screens.LoadAsync();
+        screens.Updater.Gate = new TaskCompletionSource();
+        var updating = screens.Batch.UpdateProgramsCommand.ExecuteAsync(null);
+        await Task.Delay(50);
+        var content = Show(new MainWindow { DataContext = screens.Main }, 1040, 760);
+        Assert.Contains(FindAll<Button>(content), b => b.Content is "Stop after this one" && b.ActualHeight > 0);
+        SavePicture(content, "batch", 1040, 760);
+        screens.Updater.Gate.SetResult();
+        await updating;
+
+        content = Show(new MainWindow { DataContext = screens.Main }, 720, 760);
+        Assert.Contains(FindAll<TextBlock>(content), t => t.Text.StartsWith("Finished.", StringComparison.Ordinal) && t.ActualHeight > 0);
+
+        screens = new AllScreens(true);
+        await screens.LoadAsync();
+        content = Show(new MainWindow { DataContext = screens.Main }, 720, 760);
+        SavePicture(content, "programs-pro-720", 720, 760);
+        screens.Main.SelectedTab = 1;
+        content = Show(new MainWindow { DataContext = screens.Main }, 1040, 1100);
+        SavePicture(content, "drivers-ticks", 1040, 1100);
+    });
+
     [Fact]
     public void Driver_questions_load() =>
         WpfHost.Run(() =>
@@ -133,7 +182,8 @@ public class WindowSmokeTests
         });
 
     private static MainViewModel Screen(ProgramsViewModel programs, AppOptions options, bool pro = false, FakeDriverUpdater? updater = null) =>
-        new(new MemoryLog(), new FakeShell(), options, programs, new DriversViewModel(new FakeDriverChecker(), updater ?? new FakeDriverUpdater(), Licence(pro), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn()),
+        new(new MemoryLog(), new FakeShell(), options, programs, new DriversViewModel(new FakeDriverChecker(), updater ?? new FakeDriverUpdater(), Tools.Pro(Licence(pro)), new FakeDialogs(), new FakeShell(), new MemoryLog(), new InstallTurn()),
+            Tools.ProTab(Tools.Pro(Licence(pro))),
             Licence(pro), new FakeDialogs(), Buyable);
 
     private static readonly AppSettings Buyable = new() { CheckoutUrl = "https://example.com/buy" };

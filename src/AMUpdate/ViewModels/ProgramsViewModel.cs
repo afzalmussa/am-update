@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Platform;
+using AMUpdate.Core.Pro;
 using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
 using AMUpdate.Services;
@@ -11,9 +12,10 @@ using CommunityToolkit.Mvvm.Input;
 namespace AMUpdate.ViewModels;
 
 /// <summary>The Programs screen: every installed program, grouped by what AM Update found out about it.</summary>
-public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramUpdater updater, IDialogService dialogs, IShell shell, IAppLog log, InstallTurn turn) : ObservableObject
+public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramUpdater updater, IDialogService dialogs, IShell shell, IAppLog log, InstallTurn turn, ProTools pro) : ObservableObject
 {
     private CheckResult? _result;
+    private bool _isOutOfDate;
 
     public ObservableCollection<ProgramGroupViewModel> Groups { get; } = [];
 
@@ -41,12 +43,68 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
     /// <summary>One thing at a time: Windows can't run two installers at once.</summary>
     public bool IsBusy => IsChecking || turn.IsTaken;
 
-    /// <summary>Call once the window is ready, so the buttons go grey while a driver is being installed.</summary>
-    public void FollowTurn() => turn.PropertyChanged += (_, _) =>
+    public bool IsPro => pro.IsPro;
+
+    /// <summary>Updating everything that's ticked, with Pro.</summary>
+    public BatchViewModel? Batch { get; internal set; }
+
+    /// <summary>Call once the window is ready, so this screen follows the licence, the skip list and the Drivers screen.</summary>
+    public void Follow()
     {
-        OnPropertyChanged(nameof(IsBusy));
-        CheckAgainCommand.NotifyCanExecuteChanged();
-    };
+        turn.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(IsBusy));
+            CheckAgainCommand.NotifyCanExecuteChanged();
+            Batch?.Refresh();
+            if (_isOutOfDate)
+            {
+                ShowAgain();
+            }
+        };
+        pro.Follow(ShowAgain);
+    }
+
+    /// <summary>Lists everything again after something was skipped or Pro was switched on, unless that would hide what's happening now.</summary>
+    private void ShowAgain()
+    {
+        OnPropertyChanged(nameof(IsPro));
+        _isOutOfDate = IsBusy;
+        if (_isOutOfDate == false && _result is not null)
+        {
+            Show(_result);
+        }
+    }
+
+    private void Show(CheckResult result)
+    {
+        // A program that's already listed keeps its tick and what it says about its last update.
+        var before = Groups.SelectMany(g => g.Programs).ToList();
+        Groups.Clear();
+        var shown = Shown(result);
+        foreach (var group in shown.Programs.GroupBy(p => p.Status))
+        {
+            Groups.Add(new ProgramGroupViewModel(group.Key, group.Select(p => before.Find(b => ReferenceEquals(b.Item, p)) ?? new ProgramViewModel(p, this)).ToList(), this));
+        }
+
+        foreach (var program in Groups.SelectMany(g => g.Programs))
+        {
+            program.LicenceChanged();
+        }
+
+        SummaryText = ProgramsText.Summary(shown);
+        Batch?.Refresh();
+    }
+
+    // Skipping is part of Pro, so without it everything is offered.
+    private CheckResult Shown(CheckResult result) => IsPro ? pro.Skips.Apply(result) : result;
+
+    internal IReadOnlyList<ProgramViewModel> Ticked => [.. Groups.SelectMany(g => g.Programs).Where(p => p is { CanTick: true, IsTicked: true })];
+
+    internal void Skip(ProgramViewModel program)
+    {
+        log.Info($"The person skipped {program.Name} {program.Item.LatestVersion}.");
+        pro.Skips.Skip(program.Item);
+    }
 
     partial void OnIsUpdatingChanged(bool value) => turn.IsTaken = value;
 
@@ -64,12 +122,7 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
         try
         {
             _result = await checker.CheckAsync();
-            foreach (var group in _result.Programs.GroupBy(p => p.Status))
-            {
-                Groups.Add(new ProgramGroupViewModel(group.Key, group.Select(p => new ProgramViewModel(p, this)).ToList(), this));
-            }
-
-            SummaryText = ProgramsText.Summary(_result);
+            Show(_result);
             NoteText = _result.WingetAnswered ? "" : ProgramsText.NoWinget;
         }
         catch (Exception ex)
@@ -81,6 +134,7 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
         finally
         {
             IsChecking = false;
+            Batch?.Refresh();
         }
     }
 
@@ -124,25 +178,84 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
         }
     }
 
-    private async Task InstallAsync(ProgramViewModel program, UpdateOffer offer)
+    /// <summary>Updates several, one after another. One that doesn't work doesn't stop the next, because they have nothing to do with each other.</summary>
+    /// <param name="starting">Told the name of each one as it starts.</param>
+    /// <param name="stop">Stops before the next one.</param>
+    /// <returns>How many went in.</returns>
+    internal async Task<int> UpdateAllAsync(IReadOnlyList<ProgramViewModel> programs, Action<string> starting, CancellationToken stop)
+    {
+        var worked = 0;
+        IsUpdating = true;
+        try
+        {
+            foreach (var program in programs)
+            {
+                program.Wait();
+            }
+
+            foreach (var program in programs)
+            {
+                if (stop.IsCancellationRequested)
+                {
+                    program.Finish("", isDone: false);
+                    continue;
+                }
+
+                starting(program.Name);
+                try
+                {
+                    program.Start(UpdateText.Preparing);
+                    if (await updater.PrepareAsync(program.Item, CancellationToken.None) is { } offer)
+                    {
+                        worked += await InstallAsync(program, offer) ? 1 : 0;
+                    }
+                    else
+                    {
+                        program.Finish(UpdateText.GoneShort, isDone: false);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    log.Error($"Updating {program.Name} didn't finish.", ex);
+                    program.Finish(UpdateText.Result(new UpdateOffer(program.Item, ""), new UpdateResult(UpdateOutcome.Failed)), isDone: false);
+                }
+            }
+        }
+        finally
+        {
+            IsUpdating = false;
+        }
+
+        return worked;
+    }
+
+    private async Task<bool> InstallAsync(ProgramViewModel program, UpdateOffer offer)
     {
         using var stop = new CancellationTokenSource();
         program.Start(UpdateText.Progress(new UpdateProgress(UpdateStage.Waiting)), stop);
         var result = await updater.UpdateAsync(offer, new Progress<UpdateProgress>(program.Show), stop.Token);
         program.Finish(UpdateText.Result(offer, result), result.IsGood);
+        if (result.Outcome != UpdateOutcome.Cancelled)
+        {
+            pro.History.Add(new HistoryEntry(DateTimeOffset.Now, HistoryKind.Program, program.Name, program.ProgressText) { From = program.Item.Program.Version, To = offer.Version });
+        }
+
         if (!result.IsGood || _result is null)
         {
-            return;
+            return result.IsGood;
         }
 
         // The row stays where it is, so the person sees what happened. Only the counts change.
-        var updated = program.Item with { Status = ProgramStatus.UpToDate };
+        var updated = program.Item with { Status = ProgramStatus.UpToDate, Program = program.Item.Program with { Version = offer.Version } };
         _result = _result with { Programs = _result.Programs.Select(p => ReferenceEquals(p, program.Item) ? updated : p).ToList() };
-        SummaryText = ProgramsText.Summary(_result);
+        SummaryText = ProgramsText.Summary(Shown(_result));
         foreach (var group in Groups)
         {
             group.CountAgain();
         }
+
+        Batch?.Refresh();
+        return true;
     }
 
     internal void TellUs(IEnumerable<CheckedProgram> programs)
@@ -211,10 +324,12 @@ public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewMo
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUpdate))]
+    [NotifyPropertyChangedFor(nameof(CanTick))]
     private bool _isRunning;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUpdate))]
+    [NotifyPropertyChangedFor(nameof(CanTick))]
     private bool _isDone;
 
     /// <summary>Only a download can be stopped. Stopping an installer half way can leave a program broken.</summary>
@@ -227,7 +342,24 @@ public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewMo
     [ObservableProperty]
     private bool _isPercentKnown;
 
-    public bool CanUpdate => Item.InstallVersion is not null && !IsRunning && !IsDone;
+    public bool CanUpdate => Item is { Status: ProgramStatus.UpdateAvailable, InstallVersion: not null } && !IsRunning && !IsDone;
+
+    /// <summary>With Pro, each program that can be updated has a tick box and can be skipped.</summary>
+    public bool CanTick => screen.IsPro && CanUpdate;
+
+    [ObservableProperty]
+    private bool _isTicked = true;
+
+    partial void OnIsTickedChanged(bool value) => screen.Batch?.Refresh();
+
+    public string TickName => $"Update {Name} with the others";
+
+    public string SkipText => ProText.SkipButton;
+
+    public string SkipName => $"Skip {Name}";
+
+    [RelayCommand]
+    private void Skip() => screen.Skip(this);
 
     /// <summary>Says which program the button is for, because a screen reader reads each button on its own.</summary>
     public string UpdateName => $"Update {Name}";
@@ -261,6 +393,10 @@ public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewMo
         CanStop = false;
         _stop?.Cancel();
     }
+
+    internal void LicenceChanged() => OnPropertyChanged(nameof(CanTick));
+
+    internal void Wait() => ProgressText = UpdateText.Waiting;
 
     internal void Start(string text, CancellationTokenSource? stop = null)
     {

@@ -1,11 +1,15 @@
 using AMUpdate.Core.DriverInstalls;
+using AMUpdate.Core.Configuration;
 using AMUpdate.Core.Drivers;
+using AMUpdate.Core.Licensing;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Makers;
 using AMUpdate.Core.Platform;
+using AMUpdate.Core.Pro;
 using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
 using AMUpdate.Services;
+using AMUpdate.ViewModels;
 
 namespace AMUpdate.UI.Tests;
 
@@ -93,6 +97,9 @@ internal sealed class FakeUpdater : IProgramUpdater
 
     public UpdateResult Result { get; set; } = new(UpdateOutcome.Updated);
 
+    /// <summary>One that doesn't work, when the others do.</summary>
+    public string? Broken { get; set; }
+
     /// <summary>False when the update has gone by the time the person clicks.</summary>
     public bool IsThere { get; set; } = true;
 
@@ -107,6 +114,11 @@ internal sealed class FakeUpdater : IProgramUpdater
     public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default)
     {
         Updated.Add(offer.Program.Program.Name);
+        if (offer.Program.Program.Name == Broken)
+        {
+            return new UpdateResult(UpdateOutcome.InUse);
+        }
+
         progress.Report(Step);
         if (Gate is not null)
         {
@@ -144,7 +156,11 @@ internal sealed class FakeDriverUpdater : IDriverUpdater
         }
 
         Installed.AddRange(wanted);
-        talk.Report(new DriverProgress(wanted[0].Id, DriverStage.Downloading));
+        foreach (var driver in wanted)
+        {
+            talk.Report(new DriverProgress(driver.Id, DriverStage.Downloading));
+        }
+
         if (Gate is not null)
         {
             await Gate.Task;
@@ -177,6 +193,111 @@ internal sealed class FakeDialogs : IDialogService
         Asked.Add($"{heading}\n{body}");
         Link = link;
         return Answer;
+    }
+}
+
+internal sealed class FakeWeekly : IWeeklyCheckSchedule
+{
+    public bool IsOn { get; set; }
+
+    /// <summary>False when Windows won't have the change.</summary>
+    public bool Works { get; set; } = true;
+
+    public int KeptUpToDate { get; private set; }
+
+    public WeeklyCheckStatus Read() => new(IsOn, IsOn ? new DateTimeOffset(2027, 1, 3, 12, 0, 0, TimeSpan.Zero) : null);
+
+    public bool TurnOn() => Change(true);
+
+    public bool TurnOff() => Change(false);
+
+    public void KeepUpToDate() => KeptUpToDate++;
+
+    private bool Change(bool on)
+    {
+        IsOn = Works ? on : IsOn;
+        return Works;
+    }
+}
+
+/// <summary>Builds what the screens share, with files in a folder of their own.</summary>
+internal static class Tools
+{
+    public static readonly AppSettings Buyable = new() { CheckoutUrl = "https://example.com/buy" };
+
+    public static ProTools Pro(bool isPro = false) => Pro(new LicenceManager(new ScriptedLicenceService(), new MemoryStore(), new MemoryLog(), isPro));
+
+    public static ProTools Pro(LicenceManager licence)
+    {
+        var folder = Folder();
+        return new ProTools(licence, new SkipList(Path.Combine(folder, "skipped.json"), new MemoryLog()), new History(Path.Combine(folder, "history.json"), new MemoryLog()));
+    }
+
+    public static string Folder() => Path.Combine(Path.GetTempPath(), "amupdate-ui-tests", Guid.NewGuid().ToString("N"));
+
+    /// <summary>A Pro tab on its own, for tests that are about something else.</summary>
+    public static ProViewModel ProTab(ProTools pro) => new AllScreens(pro).ProTab;
+}
+
+/// <summary>Every screen, put together the way the app does it.</summary>
+internal sealed class AllScreens
+{
+    public AllScreens(bool isPro)
+        : this(Tools.Pro(isPro))
+    {
+    }
+
+    public AllScreens(ProTools pro)
+    {
+        Pro = pro;
+        Programs = new ProgramsViewModel(Checker, Updater, Dialogs, Shell, Log, Turn, pro);
+        Drivers = new DriversViewModel(DriverChecker, DriverUpdater, pro, Dialogs, Shell, Log, Turn);
+        Batch = new BatchViewModel(Programs, Drivers, pro, Turn, Dialogs, Log);
+        ProTab = new ProViewModel(pro, Batch, Weekly, Dialogs, Shell, Log, Tools.Buyable, Page);
+        Main = new MainViewModel(Log, Shell, AppOptions.Default, Programs, Drivers, ProTab, pro.Licence, Dialogs, Tools.Buyable);
+    }
+
+    public ProTools Pro { get; }
+
+    public FakeChecker Checker { get; } = new();
+
+    public FakeDriverChecker DriverChecker { get; } = new();
+
+    public FakeUpdater Updater { get; } = new();
+
+    public FakeDriverUpdater DriverUpdater { get; } = new();
+
+    public FakeDialogs Dialogs { get; } = new();
+
+    public FakeShell Shell { get; } = new();
+
+    public MemoryLog Log { get; } = new();
+
+    public FakeWeekly Weekly { get; } = new();
+
+    public InstallTurn Turn { get; } = new();
+
+    public string Page { get; } = Path.Combine(Tools.Folder(), "history.html");
+
+    public ProgramsViewModel Programs { get; }
+
+    public DriversViewModel Drivers { get; }
+
+    public BatchViewModel Batch { get; }
+
+    public ProViewModel ProTab { get; }
+
+    public MainViewModel Main { get; }
+
+    /// <summary>Call on the UI thread, as the app does.</summary>
+    public async Task LoadAsync()
+    {
+        Programs.Follow();
+        Drivers.Follow();
+        ProTab.Follow();
+        await Programs.LoadAsync();
+        await Drivers.LoadAsync();
+        await ProTab.LoadAsync();
     }
 }
 
