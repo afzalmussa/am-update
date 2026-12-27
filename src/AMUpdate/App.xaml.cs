@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using AMUpdate.Core.Configuration;
 using AMUpdate.Core.Drivers;
+using AMUpdate.Core.Licensing;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Makers;
 using AMUpdate.Core.OwnList;
@@ -12,6 +13,7 @@ using AMUpdate.Services;
 using AMUpdate.ViewModels;
 using AMUpdate.Views;
 using AMUpdate.Windows.Drivers;
+using AMUpdate.Windows.Licensing;
 using AMUpdate.Windows.Makers;
 using AMUpdate.Windows.Platform;
 using AMUpdate.Windows.Programs;
@@ -71,6 +73,19 @@ public partial class App : Application
         }
 
         var shell = new WindowsShell(_log);
+
+        // Checking a licence sends only the key, AM Software's Polar organisation id and a random
+        // label for this PC. Nothing about the PC or what's on it.
+        var settings = AppSettings.LoadEmbedded();
+        var polar = settings.Polar ?? new PolarSettings();
+        var licence = new LicenceManager(
+            new PolarLicenceService(PolarLicenceService.CreateHttpClient(polar), polar),
+            new DpapiLicenceStore(AppPaths.Licence),
+            _log,
+            DeveloperMode.IsOn());
+        _log.Info($"Licence: {licence.Current.State}.");
+        dialogs.Licence = new LicenceViewModel(licence, dialogs, shell, settings);
+
         var registry = new WindowsRegistryReader();
         var ownList = new OnlineAppList(http, _log);
         var checker = new ProgramChecker(
@@ -91,7 +106,9 @@ public partial class App : Application
             shell,
             _log);
 
-        var window = new MainWindow { DataContext = new MainViewModel(_log, shell, options, programs, drivers) };
+        var viewModel = new MainViewModel(_log, shell, options, programs, drivers, licence, dialogs, settings);
+        viewModel.FollowLicence();
+        var window = new MainWindow { DataContext = viewModel };
         MainWindow = window;
         window.Closing += (_, args) =>
         {
@@ -100,7 +117,7 @@ public partial class App : Application
                 args.Cancel = true;
             }
         };
-        window.ContentRendered += async (_, _) => await Task.WhenAll(programs.LoadAsync(), drivers.LoadAsync());
+        window.ContentRendered += async (_, _) => await Task.WhenAll(viewModel.CheckLicenceInBackground(), programs.LoadAsync(), drivers.LoadAsync());
         window.Show();
     }
 

@@ -44,6 +44,10 @@ On a Dell, Alienware or Lenovo PC, AM Update also reads the maker's own list of 
 
 Windows offers many of these drivers free of charge under Settings > Windows Update > Advanced options > Optional updates, and there's a button that opens that page.
 
+## Pro
+
+Checking everything and updating programs one at a time is free. AM Update Pro will add installing drivers, updating everything in one go and a weekly check. It isn't on sale yet, because those are still being built. **Enter licence key** at the top of the window is where a key goes.
+
 ## Is it safe to use?
 
 - Checking only reads. A program is only updated after you click **Update** and then say yes.
@@ -53,6 +57,7 @@ Windows offers many of these drivers free of charge under Settings > Windows Upd
 - While it checks, it puts one small hidden file (`Microsoft.Management.Deployment.winmd`, from Microsoft) in the folder it's in, then moves it to Windows' temporary folder. Windows needs it to talk to winget.
 - It doesn't run as administrator. If an installer needs permission, Windows asks you.
 - Your list of programs isn't sent anywhere. winget downloads its catalogue, AM Update downloads its list from GitHub, and the comparison happens on your PC. On a Dell or Lenovo, it downloads the driver list for that model from the maker, which tells them only which model was asked about. **Tell AM Software** only opens an email in your own email program, and you decide whether to send it.
+- Checking a Pro licence sends only the key, AM Software's account number and a random name for the PC to Polar, AM Software's payment provider.
 - Everything it finds goes in a log you can open with **View log**. The logs are kept in `%LocalAppData%\AMSoftware\Update\logs`.
 
 ## System requirements
@@ -62,6 +67,7 @@ Windows 10 (version 1809 or later) or Windows 11, 64-bit, with an internet conne
 ## For developers
 
 - `src/AMUpdate.Core`: the program list, the checks, wording rules and logging. Targets plain `net10.0`, so it builds and tests on Linux.
+- `src/AMUpdate.Core/Licensing`: the Pro licence, checked with Polar. Settings are in `src/AMUpdate.Core/Configuration/appsettings.json`, which holds no secret. A Debug build run with `AMUPDATE_DEV_PRO=1` shows Pro without a key.
 - `src/AMUpdate.Windows`: the Windows versions of the Core interfaces (installed programs, Store apps, winget, devices, Windows Update).
 - `src/AMUpdate`: the WPF app.
 - `data/own-updaters.json`: which programs are updated by something else, and which entries are only parts of other programs.

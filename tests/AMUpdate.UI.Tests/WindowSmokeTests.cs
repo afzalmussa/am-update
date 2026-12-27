@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AMUpdate.Core.Configuration;
+using AMUpdate.Core.Licensing;
 using AMUpdate.Core.Updates;
 using AMUpdate.ViewModels;
 using AMUpdate.Views;
@@ -94,7 +95,22 @@ public class WindowSmokeTests
     }
 
     private static MainViewModel Screen(ProgramsViewModel programs, AppOptions options) =>
-        new(new MemoryLog(), new FakeShell(), options, programs, new DriversViewModel(new FakeDriverChecker(), new FakeShell(), new MemoryLog()));
+        new(new MemoryLog(), new FakeShell(), options, programs, new DriversViewModel(new FakeDriverChecker(), new FakeShell(), new MemoryLog()),
+            Licence(), new FakeDialogs(), Buyable);
+
+    private static readonly AppSettings Buyable = new() { CheckoutUrl = "https://example.com/buy" };
+
+    private static LicenceManager Licence(bool pro = false) => new(new ScriptedLicenceService(), new MemoryStore(), new MemoryLog(), pro);
+
+    [Fact]
+    public void Licence_window_loads() =>
+        WpfHost.Run(() =>
+        {
+            var model = new LicenceViewModel(Licence(), new FakeDialogs(), new FakeShell(), Buyable);
+            var content = Show(new LicenceWindow { DataContext = model }, 600, 700);
+            Assert.Contains(FindAll<Button>(content), b => b.Content is "Get AM Update Pro" && b.ActualHeight > 0);
+            SavePicture(content, "licence", 600, 700);
+        });
 
     [Fact]
     public void Question_window_loads() =>

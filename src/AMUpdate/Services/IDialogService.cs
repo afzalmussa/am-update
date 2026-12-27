@@ -10,4 +10,7 @@ public interface IDialogService
 
     /// <summary>A yes/no question. "No" is the default button, so pressing Enter is the safe choice.</summary>
     bool Confirm(string heading, string body, string yesText, string noText, DialogLink? link = null);
+
+    /// <summary>The licence window: enter a key, check it, remove this PC.</summary>
+    void ShowLicence();
 }

@@ -22,19 +22,30 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header: logo, name and what the app is for. -->
+        <!-- Header: logo, name, what the app is for and the licence. -->
         <Border Grid.Row="0" Background="{StaticResource DarkBrush}" Padding="24,14">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Image Source="pack://application:,,,/AMUpdate;component/Assets/am-icon-on-dark.png"
-                       Width="52" Height="52" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"
-                       AutomationProperties.Name="AM Software logo" />
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding ProductName}" FontFamily="{StaticResource HeadingFont}"
-                               FontWeight="Bold" FontSize="24" Foreground="{StaticResource OnDarkTextBrush}" />
-                    <TextBlock Text="See which programs and drivers on this PC have a newer version" FontSize="15"
-                               Foreground="{StaticResource OnDarkMutedTextBrush}" TextWrapping="Wrap" />
+            <DockPanel LastChildFill="False">
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                    <Border BorderBrush="{StaticResource MintBrush}" BorderThickness="1" CornerRadius="16"
+                            Padding="14,5" Margin="0,4,12,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding LicenceStatusText}" Foreground="{StaticResource MintBrush}" FontWeight="SemiBold" FontSize="15" />
+                    </Border>
+                    <Button Content="Get Pro" Style="{StaticResource PrimaryButton}" Command="{Binding GetProCommand}" Margin="0,4,10,4"
+                            Visibility="{Binding CanGetPro, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Enter licence key" Style="{StaticResource HeaderButton}" Command="{Binding EnterLicenceKeyCommand}" Margin="0,4,0,4" />
+                </WrapPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/AMUpdate;component/Assets/am-icon-on-dark.png"
+                           Width="52" Height="52" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"
+                           AutomationProperties.Name="AM Software logo" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ProductName}" FontFamily="{StaticResource HeadingFont}"
+                                   FontWeight="Bold" FontSize="24" Foreground="{StaticResource OnDarkTextBrush}" />
+                        <TextBlock Text="See which programs and drivers on this PC have a newer version" FontSize="15"
+                                   Foreground="{StaticResource OnDarkMutedTextBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
+            </DockPanel>
         </Border>
 
         <!-- Only shown when started with dry-run. -->

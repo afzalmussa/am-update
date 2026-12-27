@@ -67,6 +67,17 @@
         </Setter>
     </Style>
 
+    <Style x:Key="OnDarkFocusOutline">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" RadiusX="8" RadiusY="8" StrokeThickness="2"
+                               Stroke="{StaticResource OnDarkFocusBrush}" StrokeDashArray="2 1" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Buttons. Large targets (at least 44px high) so they're easy to hit. -->
     <Style x:Key="ButtonBase" TargetType="Button">
         <Setter Property="FontSize" Value="16" />
@@ -133,6 +144,29 @@
                 <Setter Property="Cursor" Value="Arrow" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- A button on the dark header. -->
+    <Style x:Key="HeaderButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource OnDarkMutedTextBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource OnDarkTextBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource OnDarkFocusOutline}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource OnDarkHoverBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource MintBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- The rounded "Pro" or "Free version" label in the licence window. -->
+    <Style x:Key="ProBadge" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource DarkBrush}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="10,2" />
+        <Setter Property="Margin" Value="12,4,0,0" />
+        <Setter Property="VerticalAlignment" Value="Top" />
     </Style>
 
     <!-- Looks like a web link. Used in the footer and the About window. -->

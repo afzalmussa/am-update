@@ -63,3 +63,16 @@ The list is only published once the signing key is set up (see [docs/releasing.m
 4. **A Dell or Lenovo, if you have one to hand.** It says it also checked the maker's list. Look up two or three of the drivers it lists on the maker's website and check the versions match.
 5. **Other makers.** It says the maker doesn't have a list AM Update can read, and names the maker's own app.
 6. **Nothing changes.** Drivers from makers are only pointed out. AM Update doesn't download them.
+
+## Version 0.6 (phase 6): Pro licence
+
+Pro isn't on sale until one of its features works. To test a real key, make one in Polar with a 100% discount code on the AM Update Pro product (never a real card), and switch the code off afterwards.
+
+1. **Header.** The top right says "Free version" and has **Enter licence key**. There's no **Get Pro** button yet, on purpose.
+2. **A wrong-looking key.** Type `hello` and click **Activate**. It says the key doesn't look right, and nothing is sent.
+3. **Another app's key.** Paste an AM Keep Safe, AM Speed Up or AM New PC key. It's turned down, and that key's PC count in Polar doesn't go up.
+4. **The real key.** Paste the AM Update Pro key. The header changes to "Pro" and the window shows how many PCs it can be used on. `licence.dat` appears in `%LocalAppData%\AMSoftware\Update`.
+5. **Close and open again.** The header still says "Pro".
+6. **Remove this PC.** Click it and say yes. The header goes back to "Free version", and the activation is gone in Polar.
+7. **Offline.** Switch off the internet and enter the key again. It says it couldn't reach the licence server, not that the key is wrong.
+8. **Log.** **View log** shows "Licence: Free." near the top, and the key is never written out in full.

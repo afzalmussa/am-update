@@ -113,3 +113,15 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 **NVIDIA's version comes from the daily job,** in the same signed file as phase 3's list. NVIDIA doesn't document the page it comes from, so if it changes, the job warns us and the app stops mentioning NVIDIA. Older cards get a different driver, so only GeForce RTX and GTX 16 cards are compared.
 
 **AMD and Intel** only have pages for people to read, so there's a link to each.
+
+## Phase 6: Pro licence
+
+**Copied from AM New PC and renamed,** with the same rules. A key is activated once per PC and after that only checked, when the app opens and 7 days have passed. Pro keeps working for 30 days from the last good check. No answer, a timeout or a Wi-Fi login page never counts against the customer. Only a clear answer from Polar ends Pro straight away. "Remove this PC" gives the activation back, and won't forget the key while offline.
+
+**No secret in the app.** Polar's customer portal licence addresses need no access token. The app holds only AM Software's organisation id (shared by every AM Software app) and the AM Update Pro benefit id (`2a41fc38-b147-4139-817a-4e54c2cdbedd`), in `src/AMUpdate.Core/Configuration/appsettings.json`. Only keys from that benefit count. Tests pin both ids, check that the other apps' ids and links are never used, and fail if the file ever holds an access token.
+
+**Price:** £49.99, one payment, up to 3 PCs per key. The price is set on the product in Polar and the wording is in `LicenceText.Price`. The PC limit is set on the benefit in Polar (Limit Activations).
+
+**No way to buy yet.** The checkout link is only in a comment, so nobody can pay for a version with nothing Pro in it. It goes in with the first Pro feature.
+
+**Privacy.** A check sends the key, the organisation id and a random label for the PC. Keys are never written to the log in full. The saved licence is encrypted by Windows so a copy is no use on another PC.

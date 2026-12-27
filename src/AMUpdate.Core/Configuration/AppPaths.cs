@@ -10,4 +10,7 @@ public static class AppPaths
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AMSoftware", "Update");
 
     public static string Logs => Path.Combine(DataRoot, "logs");
+
+    /// <summary>The Pro licence for this PC, encrypted so a copy is no use on another PC.</summary>
+    public static string Licence => Path.Combine(DataRoot, "licence.dat");
 }

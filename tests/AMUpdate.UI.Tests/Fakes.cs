@@ -127,6 +127,10 @@ internal sealed class FakeDialogs : IDialogService
 
     public DialogLink? Link { get; private set; }
 
+    public int LicenceShown { get; private set; }
+
+    public void ShowLicence() => LicenceShown++;
+
     public void ShowMessage(string title, string message) => Messages.Add(title);
 
     public bool Confirm(string heading, string body, string yesText, string noText, DialogLink? link = null)

@@ -12,7 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Which programs have their own updater, built into the app so it's always there. -->
+    <!-- The Polar ids, and which programs have their own updater, built into the app so they're always there. -->
+    <EmbeddedResource Include="Configuration\appsettings.json" LogicalName="AMUpdate.Core.appsettings.json" />
     <EmbeddedResource Include="..\..\data\own-updaters.json" LogicalName="AMUpdate.own-updaters.json" Link="Programs\own-updaters.json" />
   </ItemGroup>
 
