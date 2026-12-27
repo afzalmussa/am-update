@@ -1,7 +1,9 @@
+using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Threading;
 using AMUpdate.Core.Configuration;
+using AMUpdate.Core.DriverInstalls;
 using AMUpdate.Core.Drivers;
 using AMUpdate.Core.Licensing;
 using AMUpdate.Core.Logging;
@@ -35,6 +37,12 @@ public partial class App : Application
         base.OnStartup(e);
 
         var options = AppOptions.Parse(e.Args);
+        if (options.InstallDriversFor is { } name)
+        {
+            InstallDrivers(name);
+            return;
+        }
+
         _log = new FileAppLog(FileAppLog.DefaultDirectory, options.DryRun);
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -62,14 +70,16 @@ public partial class App : Application
             _log.Warning($"Ignored unrecognised command-line arguments: {string.Join(' ', options.UnknownArguments)}");
         }
 
-        // Checking only reads. A program is only updated after the person clicks Update and then says yes.
+        // Checking only reads. Nothing is installed until the person clicks the button for it and then says yes.
         var dialogs = new DialogService();
         var http = new HttpClient();
         http.DefaultRequestHeaders.UserAgent.ParseAdd($"AMUpdate/{AppInfo.Version}");
         IProgramUpdater updater = new ProgramUpdater(new WingetUpdater(_log), new OwnListUpdater(http, _log));
+        IDriverUpdater driverUpdater = new DriverHelper(Environment.ProcessPath ?? "AMUpdate.exe", _log);
         if (options.DryRun)
         {
             updater = new DryRunUpdater(updater, _log);
+            driverUpdater = new DryRunDriverUpdater(_log);
         }
 
         var shell = new WindowsShell(_log);
@@ -86,6 +96,7 @@ public partial class App : Application
         _log.Info($"Licence: {licence.Current.State}.");
         dialogs.Licence = new LicenceViewModel(licence, dialogs, shell, settings);
 
+        var turn = new InstallTurn();
         var registry = new WindowsRegistryReader();
         var ownList = new OnlineAppList(http, _log);
         var checker = new ProgramChecker(
@@ -94,7 +105,8 @@ public partial class App : Application
             ownList,
             OwnUpdaters.BuiltIn(),
             _log);
-        var programs = new ProgramsViewModel(checker, updater, dialogs, shell, _log);
+        var programs = new ProgramsViewModel(checker, updater, dialogs, shell, _log, turn);
+        programs.FollowTurn();
         var windows = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? "Windows 11" : "Windows 10";
         var drivers = new DriversViewModel(
             new DriverChecker(
@@ -103,8 +115,13 @@ public partial class App : Application
                 new MakerDriverFinder(PcModel.Read(registry, _log), [new DellList(http, new WindowsCabinet(), windows), new LenovoList(http, windows)], _log),
                 ownList,
                 _log),
+            driverUpdater,
+            licence,
+            dialogs,
             shell,
-            _log);
+            _log,
+            turn);
+        drivers.Follow();
 
         var viewModel = new MainViewModel(_log, shell, options, programs, drivers, licence, dialogs, settings);
         viewModel.FollowLicence();
@@ -112,6 +129,12 @@ public partial class App : Application
         MainWindow = window;
         window.Closing += (_, args) =>
         {
+            if (drivers.IsInstalling && !dialogs.Confirm(DriverInstallText.CloseHeading, DriverInstallText.Close, UpdateText.CloseYes, UpdateText.CloseNo))
+            {
+                args.Cancel = true;
+                return;
+            }
+
             if (programs.IsUpdating && !dialogs.Confirm(UpdateText.CloseHeading, UpdateText.Close, UpdateText.CloseYes, UpdateText.CloseNo))
             {
                 args.Cancel = true;
@@ -119,6 +142,25 @@ public partial class App : Application
         };
         window.ContentRendered += async (_, _) => await Task.WhenAll(viewModel.CheckLicenceInBackground(), programs.LoadAsync(), drivers.LoadAsync());
         window.Show();
+    }
+
+    /// <summary>
+    /// This copy was started by one whose window is open, with administrator permission, to install drivers. It has no
+    /// window of its own, sends its log to the other copy and closes when it's done.
+    /// </summary>
+    private async void InstallDrivers(string name)
+    {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            await DriverHelper.RunAsync(name);
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException or UnauthorizedAccessException)
+        {
+            // The window has gone, so there's nobody to install for and nobody to tell.
+        }
+
+        Shutdown();
     }
 
     protected override void OnExit(ExitEventArgs e)

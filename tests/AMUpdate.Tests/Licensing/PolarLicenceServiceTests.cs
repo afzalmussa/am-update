@@ -352,8 +352,8 @@ public class PolarLicenceServiceTests
         Assert.Equal(Guid.Parse("2a41fc38-b147-4139-817a-4e54c2cdbedd"), settings.Polar.BenefitGuid);
         Assert.True(settings.Polar.IsConfigured);
 
-        // Nobody can buy Pro until one of its features works.
-        Assert.False(settings.HasCheckoutUrl);
+        Assert.Equal("https://buy.polar.sh/polar_cl_z24ViS37NqFooa2IuPRhos8SZOT0AzGSZRMsR4LnPDi", settings.CheckoutUrl);
+        Assert.True(settings.HasCheckoutUrl);
         Assert.False(settings.Polar.Sandbox);
     }
 

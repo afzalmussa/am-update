@@ -13,7 +13,7 @@ public class ProgramsViewModelTests
     private readonly FakeUpdater _updater = new();
     private readonly FakeDialogs _dialogs = new();
 
-    private ProgramsViewModel Create() => new(_checker, _updater, _dialogs, _shell, _log);
+    private ProgramsViewModel Create() => new(_checker, _updater, _dialogs, _shell, _log, new InstallTurn());
 
     private async Task<(ProgramsViewModel Screen, ProgramViewModel Vlc)> Load()
     {
@@ -204,7 +204,7 @@ public class ProgramsViewModelTests
     {
         var shell = new FakeShell { HasEmail = hasEmail };
         var dialogs = new FakeDialogs();
-        var screen = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), dialogs, shell, new MemoryLog());
+        var screen = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), dialogs, shell, new MemoryLog(), new InstallTurn());
         await screen.LoadAsync();
 
         var group = Assert.Single(screen.Groups, g => g.CanTellUs);

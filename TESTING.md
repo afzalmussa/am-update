@@ -76,3 +76,21 @@ Pro isn't on sale until one of its features works. To test a real key, make one 
 6. **Remove this PC.** Click it and say yes. The header goes back to "Free version", and the activation is gone in Polar.
 7. **Offline.** Switch off the internet and enter the key again. It says it couldn't reach the licence server, not that the key is wrong.
 8. **Log.** **View log** shows "Licence: Free." near the top, and the key is never written out in full.
+
+## Version 0.7 (phase 7): installing drivers (Pro)
+
+Do these on a PC you can afford to spend an evening on, with anything important backed up. The automated tests make a real restore point and install a real Windows update, but no build machine has a newer driver to install, so **the first real driver install is this one**.
+
+1. **Free version.** With no licence, the Drivers tab has no **Install** buttons. If there's a newer driver, it says Windows offers many of them free of charge, then what Pro does and its price.
+2. **Buy link.** **Get Pro** at the top opens the right Polar page with the right price.
+3. **Say no.** With Pro, click **Install** next to something you can live without for a minute, such as sound. Click **Not now**. Nothing happens. Click it again, say yes, then say no to Windows. It says permission wasn't given.
+4. **System Protection off.** Search Start for "Create a restore point" and switch protection off for C:. Install a driver. AM Update asks about switching it on. Say no: nothing is installed, and protection is still off.
+5. **Install one.** Say yes this time. The row goes through the restore point, the download and the install. Device Manager shows the new version, and the sound works.
+6. **The restore point.** Click **Open System Restore**. "AM Update: before driver updates" is there with today's date.
+7. **Same day.** Install another driver. It doesn't fail because a point was already made, and the bottom of the tab says which point to use.
+8. **Roll back.** Follow the Device Manager steps for the driver from step 5. The old version comes back.
+9. **System Restore.** Go back to the restore point. The PC starts, and the old drivers are back.
+10. **Restart.** If a driver needs one, there's a **Restart now** box. The PC only restarts after you click it and say yes.
+11. **Stop.** Click **Stop** during a large download, such as graphics. The driver isn't installed.
+12. **Close.** Click X while a driver is being installed. AM Update asks first.
+13. **Standard account.** On a Windows account that isn't an administrator, Windows asks for an administrator's password, and the install works.

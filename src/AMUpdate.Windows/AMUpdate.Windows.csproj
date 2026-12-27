@@ -18,6 +18,8 @@
   <ItemGroup>
     <!-- Microsoft's own way for a program to ask winget questions, with exact answers instead of a printed table. -->
     <PackageReference Include="Microsoft.WindowsPackageManager.ComInterop" Version="1.29.380" />
+    <!-- Makes and reads restore points. -->
+    <PackageReference Include="System.Management" Version="10.0.16" />
     <!-- Encrypts the saved licence. -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
     <!-- Kept inside the app. See WingetDescription.cs. -->

@@ -51,8 +51,8 @@ public class LicenceViewModelTests
     {
         var manager = new LicenceManager(_service, _store, new MemoryLog(), developerMode);
         var main = new MainViewModel(new MemoryLog(), _shell, AppOptions.Default,
-            new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), _dialogs, _shell, new MemoryLog()),
-            new DriversViewModel(new FakeDriverChecker(), _shell, new MemoryLog()),
+            new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), _dialogs, _shell, new MemoryLog(), new InstallTurn()),
+            new DriversViewModel(new FakeDriverChecker(), new FakeDriverUpdater(), manager, _dialogs, _shell, new MemoryLog(), new InstallTurn()),
             manager, _dialogs, _settings);
         main.FollowLicence();
         return (new LicenceViewModel(manager, _dialogs, _shell, _settings), manager, main);
@@ -235,8 +235,8 @@ public class LicenceViewModelTests
     {
         var manager = new LicenceManager(_service, _store, new MemoryLog(), false);
         var main = new MainViewModel(new MemoryLog(), _shell, AppOptions.Default,
-            new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), _dialogs, _shell, new MemoryLog()),
-            new DriversViewModel(new FakeDriverChecker(), _shell, new MemoryLog()),
+            new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), _dialogs, _shell, new MemoryLog(), new InstallTurn()),
+            new DriversViewModel(new FakeDriverChecker(), new FakeDriverUpdater(), manager, _dialogs, _shell, new MemoryLog(), new InstallTurn()),
             manager, _dialogs, new AppSettings());
 
         Assert.False(main.CanGetPro);

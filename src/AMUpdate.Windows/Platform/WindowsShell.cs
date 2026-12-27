@@ -9,13 +9,13 @@ public sealed class WindowsShell(IAppLog log) : IShell
 {
     public void OpenFolder(string path) => Start("explorer.exe", path);
 
-    public void OpenFile(string path) => Start(path, null);
+    public void OpenFile(string path) => Start(path);
 
     public void OpenWebsite(string address)
     {
         if (address.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            Start(address, null);
+            Start(address);
         }
     }
 
@@ -23,18 +23,26 @@ public sealed class WindowsShell(IAppLog log) : IShell
     {
         if (address.StartsWith("ms-settings:", StringComparison.OrdinalIgnoreCase))
         {
-            Start(address, null);
+            Start(address);
         }
     }
 
-    public bool OpenEmail(string address) => address.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) && Start(address, null);
+    public void OpenDeviceManager() => Start(InSystem("devmgmt.msc"));
 
-    private bool Start(string target, string? argument)
+    public void OpenSystemRestore() => Start(InSystem("rstrui.exe"));
+
+    public void Restart() => Start(InSystem("shutdown.exe"), "/r", "/t", "0");
+
+    private static string InSystem(string file) => Path.Combine(Environment.SystemDirectory, file);
+
+    public bool OpenEmail(string address) => address.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) && Start(address);
+
+    private bool Start(string target, params string[] arguments)
     {
         try
         {
             var start = new ProcessStartInfo(target) { UseShellExecute = true };
-            if (argument is not null)
+            foreach (var argument in arguments)
             {
                 start.ArgumentList.Add(argument);
             }
@@ -44,7 +52,7 @@ public sealed class WindowsShell(IAppLog log) : IShell
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
         {
-            log.Warning($"Couldn't open {argument ?? target}.", ex);
+            log.Warning($"Couldn't open {target} {string.Join(' ', arguments)}.", ex);
             return false;
         }
     }

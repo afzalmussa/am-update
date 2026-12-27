@@ -122,6 +122,26 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 
 **Price:** £49.99, one payment, up to 3 PCs per key. The price is set on the product in Polar and the wording is in `LicenceText.Price`. The PC limit is set on the benefit in Polar (Limit Activations).
 
-**No way to buy yet.** The checkout link is only in a comment, so nobody can pay for a version with nothing Pro in it. It goes in with the first Pro feature.
+**No way to buy yet.** The checkout link is only in a comment, so nobody can pay for a version with nothing Pro in it. It went in with the first Pro feature, in phase 7.
 
 **Privacy.** A check sends the key, the organisation id and a random label for the PC. Keys are never written to the log in full. The saved licence is encrypted by Windows so a copy is no use on another PC.
+
+## Phase 7: installing drivers (Pro)
+
+**No restore point, no install.** Windows says "yes" to making a restore point even when it doesn't make one, for example within 24 hours of the last. So the app only believes a point it can see in the list afterwards. The point takes a few seconds to appear there. If Windows won't make another so soon, the one from the last 24 hours is used, and the screen says which one it is.
+
+**System Protection is only switched on after a yes.** Asking Windows for a restore point while protection is off quietly switches it on (seen on Windows 11 build 26200), so the app looks first and asks.
+
+**A second copy does the installing.** The window runs as the person and never has administrator permission. When a driver is to be installed, it starts the same program with `--install-drivers` and Windows asks for permission. The two talk over a named pipe, one line of JSON at a time, and everything ends up in the window's log.
+
+**The second copy trusts nothing it's told.** It only accepts Windows Update's id for a driver. It asks Windows Update again, checks the driver fits a device here, is newer, and isn't one of those left alone. So the worst another program could do by starting it is install a newer driver that Microsoft offers for this PC, after Windows has asked the person.
+
+**Windows Update only.** The PC maker's drivers come as programs that each work differently, some restart the PC without asking, and there's no safe way to know they went in. Those stay as links.
+
+**One at a time, stopping at the first that goes wrong,** so it's clear which driver caused a problem. Afterwards the device is looked at again, and if Windows now reports a problem it didn't before, the screen says so.
+
+**Stopping** works until Windows starts installing. If the window closes, the driver being installed finishes and nothing else starts.
+
+**The PC only restarts when the person clicks Restart now and says yes.**
+
+**What the build proves.** On GitHub's Windows 11 machine, the real System Restore is switched on and makes a point, and a real Windows Update goes through the same download and install steps. No build machine has a newer driver, so a real driver install and going back afterwards have to be checked by hand (TESTING.md).

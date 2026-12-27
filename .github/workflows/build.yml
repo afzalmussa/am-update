@@ -105,6 +105,29 @@ jobs:
           AMUPDATE_REAL_LISTS: 1
         run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealMakerListTests" --logger "console;verbosity=detailed"
 
+  windows-11:
+    # Restore points only exist on the Windows people have at home, not on the server the other job uses. This makes a
+    # real one, and installs a real update the same way a driver is installed. Not a blocker, because it depends on
+    # Windows Update answering.
+    name: Restore point and Windows Update on Windows 11
+    runs-on: windows-11-arm
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Publish single-file app
+        run: dotnet publish src/AMUpdate -c Release -o publish
+
+      - name: Try it for real
+        env:
+          AMUPDATE_REAL_DRIVERS: ${{ github.workspace }}\publish\AMUpdate.exe
+        run: dotnet test tests/AMUpdate.UI.Tests -c Release --filter "FullyQualifiedName~RealDriverTests" --logger "console;verbosity=detailed"
+
   core-on-linux:
     # Proves AMUpdate.Core stays free of Windows-only code.
     name: Core tests on Linux

@@ -4,9 +4,9 @@
 
 # AM Update
 
-AM Update lists every program and driver on a Windows PC, shows which ones have a newer version, and updates programs when you say so. It's made by [AM Software](https://www.amsoftware.uk), a small computer repair business.
+AM Update lists every program and driver on a Windows PC, shows which ones have a newer version, and installs the new ones when you say so. It's made by [AM Software](https://www.amsoftware.uk), a small computer repair business.
 
-It's still being built. Installing drivers comes later. For now it shows which ones Windows Update has.
+It's still being built.
 
 ## Programs
 
@@ -46,7 +46,16 @@ Windows offers many of these drivers free of charge under Settings > Windows Upd
 
 ## Pro
 
-Checking everything and updating programs one at a time is free. AM Update Pro will add installing drivers, updating everything in one go and a weekly check. It isn't on sale yet, because those are still being built. **Enter licence key** at the top of the window is where a key goes.
+Checking everything and updating programs one at a time is free. AM Update Pro is £49.99, paid once, and works on up to 3 PCs. It installs drivers from the Drivers tab. Updating everything in one go and a weekly check are still being built.
+
+When you click **Install** next to a driver:
+
+1. AM Update shows which version it will install. Nothing happens until you say yes, and Windows asks for permission too.
+2. It makes a restore point. If Windows can't make one, nothing is installed. If System Protection is off, it asks before switching it on.
+3. Windows Update downloads the driver and installs it. You can stop until the installing starts.
+4. AM Update looks at the device again and tells you if Windows says it stopped working. It never restarts the PC by itself.
+
+**If something isn't right afterwards** at the bottom of the tab explains the ways back, and opens Device Manager or System Restore for you. Windows makes at most one restore point a day, so a second driver on the same day uses the point from earlier.
 
 ## Is it safe to use?
 
@@ -55,7 +64,8 @@ Checking everything and updating programs one at a time is free. AM Update Pro w
 - With AM Update's own list, the installer also comes from the maker's website. It's only opened if it's exactly the file on the list and is signed by the same company as your copy. The list itself is signed by AM Software, and the app ignores one that isn't.
 - A download can be stopped. Once an installer is running, AM Update lets it finish, because stopping half way can leave a program broken.
 - While it checks, it puts one small hidden file (`Microsoft.Management.Deployment.winmd`, from Microsoft) in the folder it's in, then moves it to Windows' temporary folder. Windows needs it to talk to winget.
-- It doesn't run as administrator. If an installer needs permission, Windows asks you.
+- It doesn't run as administrator. If an installer needs permission, Windows asks you. For a driver, a second copy of AM Update without a window gets that permission, and it can only install newer drivers that Windows Update has for your PC.
+- It never changes the BIOS or the drivers for the PC's drives.
 - Your list of programs isn't sent anywhere. winget downloads its catalogue, AM Update downloads its list from GitHub, and the comparison happens on your PC. On a Dell or Lenovo, it downloads the driver list for that model from the maker, which tells them only which model was asked about. **Tell AM Software** only opens an email in your own email program, and you decide whether to send it.
 - Checking a Pro licence sends only the key, AM Software's account number and a random name for the PC to Polar, AM Software's payment provider.
 - Everything it finds goes in a log you can open with **View log**. The logs are kept in `%LocalAppData%\AMSoftware\Update\logs`.

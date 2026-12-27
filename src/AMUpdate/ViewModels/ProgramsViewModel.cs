@@ -11,7 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace AMUpdate.ViewModels;
 
 /// <summary>The Programs screen: every installed program, grouped by what AM Update found out about it.</summary>
-public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramUpdater updater, IDialogService dialogs, IShell shell, IAppLog log) : ObservableObject
+public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramUpdater updater, IDialogService dialogs, IShell shell, IAppLog log, InstallTurn turn) : ObservableObject
 {
     private CheckResult? _result;
 
@@ -39,7 +39,16 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
     public bool HasNote => NoteText.Length > 0;
 
     /// <summary>One thing at a time: Windows can't run two installers at once.</summary>
-    public bool IsBusy => IsChecking || IsUpdating;
+    public bool IsBusy => IsChecking || turn.IsTaken;
+
+    /// <summary>Call once the window is ready, so the buttons go grey while a driver is being installed.</summary>
+    public void FollowTurn() => turn.PropertyChanged += (_, _) =>
+    {
+        OnPropertyChanged(nameof(IsBusy));
+        CheckAgainCommand.NotifyCanExecuteChanged();
+    };
+
+    partial void OnIsUpdatingChanged(bool value) => turn.IsTaken = value;
 
     private bool CanCheckAgain => !IsBusy;
 

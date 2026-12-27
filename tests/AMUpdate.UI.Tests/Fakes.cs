@@ -1,3 +1,4 @@
+using AMUpdate.Core.DriverInstalls;
 using AMUpdate.Core.Drivers;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Makers;
@@ -36,6 +37,12 @@ internal sealed class FakeShell : IShell
     public void OpenWebsite(string address) => Opened.Add(address);
 
     public void OpenSettings(string address) => Opened.Add(address);
+
+    public void OpenDeviceManager() => Opened.Add("Device Manager");
+
+    public void OpenSystemRestore() => Opened.Add("System Restore");
+
+    public void Restart() => Opened.Add("Restart");
 
     /// <summary>False when the PC has no email program.</summary>
     public bool HasEmail { get; set; } = true;
@@ -114,6 +121,38 @@ internal sealed class FakeUpdater : IProgramUpdater
         }
 
         return Result;
+    }
+}
+
+internal sealed class FakeDriverUpdater : IDriverUpdater
+{
+    public List<DriverRequest> Installed { get; } = [];
+
+    public DriverOutcome Outcome { get; set; } = DriverOutcome.Installed;
+
+    /// <summary>Asked before anything else, when a test wants a question.</summary>
+    public DriverQuestion? Question { get; set; }
+
+    /// <summary>Holds the download open, so a test can look at the screen while it runs.</summary>
+    public TaskCompletionSource? Gate { get; set; }
+
+    public async Task<DriverRun> InstallAsync(IReadOnlyList<DriverRequest> wanted, IDriverTalk talk, CancellationToken stop = default)
+    {
+        if (Question is { } question && await talk.AskAsync(question, "The terms.") == false)
+        {
+            return DriverRun.All(wanted, DriverOutcome.ProtectionOff);
+        }
+
+        Installed.AddRange(wanted);
+        talk.Report(new DriverProgress(wanted[0].Id, DriverStage.Downloading));
+        if (Gate is not null)
+        {
+            await Gate.Task;
+        }
+
+        return stop.IsCancellationRequested
+            ? DriverRun.All(wanted, DriverOutcome.NotStarted)
+            : DriverRun.All(wanted, Outcome) with { Point = new RestorePoint(7, RestorePointMaker.Description, new DateTimeOffset(2026, 12, 27, 14, 5, 0, TimeSpan.Zero)) };
     }
 }
 
