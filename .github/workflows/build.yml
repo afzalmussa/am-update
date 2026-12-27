@@ -1,0 +1,89 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows build, all tests and app download
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore AMUpdate.sln
+
+      - name: Build
+        run: dotnet build AMUpdate.sln -c Release --no-restore
+
+      - name: Test
+        env:
+          AMUPDATE_PICTURES: ${{ github.workspace }}/TestResults/pictures
+        # The GitHubActions logger shows each failed test as an annotation on the pull request.
+        run: dotnet test AMUpdate.sln -c Release --no-build --logger trx --logger GitHubActions --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: ignore
+
+      - name: Publish single-file app
+        run: dotnet publish src/AMUpdate -c Release -o publish
+
+      # Download this from the run's Summary page to try a build without installing anything.
+      - name: Upload AMUpdate.exe
+        uses: actions/upload-artifact@v6
+        with:
+          name: AMUpdate-exe
+          path: publish/AMUpdate.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      # Opens the finished app on the build machine, to show that reading the installed programs and asking winget
+      # still work. Not a blocker, because it depends on winget's online catalogue.
+      - name: Open the app and check this machine
+        continue-on-error: true
+        run: |
+          mkdir C:\trial | Out-Null
+          copy publish\AMUpdate.exe C:\trial
+          $logs = "$env:LOCALAPPDATA\AMSoftware\Update\logs"
+          $app = Start-Process C:\trial\AMUpdate.exe -PassThru
+          for ($i = 0; $i -lt 90; $i++) {
+            Start-Sleep 2
+            if (Select-String -Path "$logs\*.log" -Pattern 'Checked \d+ programs' -Quiet -ErrorAction SilentlyContinue) { break }
+          }
+          Start-Sleep 2
+          Stop-Process $app -Force
+          Get-Content "$logs\*.log"
+          if (dir C:\trial -Force | where Name -ne AMUpdate.exe) { throw "The app left a file behind." }
+          if (-not (Select-String -Path "$logs\*.log" -Pattern 'recognised [1-9]' -Quiet)) { throw "winget didn't answer." }
+
+  core-on-linux:
+    # Proves AMUpdate.Core stays free of Windows-only code.
+    name: Core tests on Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Test Core
+        run: dotnet test tests/AMUpdate.Tests -c Release --logger GitHubActions

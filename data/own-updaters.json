@@ -1,0 +1,30 @@
+{
+  // Programs that are updated by something other than their own installer, such as games in Steam.
+  // AM Update lists these as "Updates itself" and never tries to update them.
+  //
+  // updater: what looks after the updates, shown to people as "Updated by <updater>."
+  // keyStarts: how the program's entry in Windows' list of installed programs begins.
+  // nameStarts: how the program's name begins.
+  // publishers: the maker's name, exactly as Windows lists it.
+  // A program needs to match only one of these.
+  "updaters": [
+    { "updater": "Steam", "keyStarts": ["Steam App "] },
+    { "updater": "Ubisoft Connect", "keyStarts": ["Uplay Install "] },
+    { "updater": "the EA app", "publishers": ["Electronic Arts", "Electronic Arts, Inc."] },
+    { "updater": "Battle.net", "publishers": ["Blizzard Entertainment"] },
+    { "updater": "GOG Galaxy", "publishers": ["GOG.com"] },
+    { "updater": "Riot Client", "publishers": ["Riot Games, Inc", "Riot Games, Inc."] },
+    {
+      "updater": "Microsoft 365",
+      "nameStarts": ["Microsoft 365", "Microsoft Office", "Microsoft Project ", "Microsoft Visio "]
+    },
+    {
+      "updater": "Adobe Creative Cloud",
+      "nameStarts": [
+        "Adobe After Effects", "Adobe Animate", "Adobe Audition", "Adobe Bridge", "Adobe Character Animator",
+        "Adobe Dreamweaver", "Adobe Illustrator", "Adobe InCopy", "Adobe InDesign", "Adobe Lightroom",
+        "Adobe Media Encoder", "Adobe Photoshop", "Adobe Premiere", "Adobe XD"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+# AM Update: design decisions
+
+The agreed brief and phased plan is kept outside the repository. This file records the decisions made while building it. Update it whenever a decision changes.
+
+## Agreed before phase 1 (27 December 2026)
+
+**Name and repository.** AM Update, in `afzalmussa/am-update`.
+
+**Every program and every driver is listed.** Anything that can't be checked says so. The app never says everything is up to date while something wasn't checked.
+
+**Where versions come from.** Programs: winget, then AM Update's own list (phase 3). Drivers: Windows Update, then the PC maker's and graphics card maker's own tools. The app itself never searches the web for a download.
+
+**Never installed by AM Update.** BIOS and firmware, drivers for the disk the PC starts from, and anything from a third-party driver site.
+
+**Free and Pro.** Free: the full check, and app updates one at a time. Pro: driver updates, updating everything in one go, a weekly check, a skip list and history.
+
+**Phases.** 1 Program list. 2 App updates. 3 AM Update's own list. 4 Driver scan. 5 PC and graphics makers. 6 Licensing. 7 Driver installs. 8 One go, skip list, weekly check, history. 9 Release.
+
+**Shape of the solution.** Follows AM New PC: a Core project with no Windows APIs, a Windows project for the real services, and the WPF app. Logging, wording rules and theme are copied rather than shared.
+
+## Phase 1: the program list
+
+**Windows' list comes first.** The list starts from what Windows says is installed, and winget is only asked about it afterwards. Starting from winget would hide whatever it doesn't list.
+
+**What's left out.** Hidden parts of other programs, Windows updates, parts of Windows and shared Store components, much as Settings does. The log says how many parts of Windows were left out.
+
+**winget is asked directly, not read from its printed table.** The table cuts long names and ids short when a program reads it. Microsoft's interface for other programs (`Microsoft.Management.Deployment`) gives exact answers, including which entry in Windows' list each program is, so matching rarely relies on names.
+
+**One small file beside the app during a check.** Windows needs Microsoft's description of winget's interface (`Microsoft.Management.Deployment.winmd`) and only looks for it in the app's own folder. The app is a single file, so it saves the description there, hidden, and moves it to the temporary folder when the check ends. It can't be deleted straight away because Windows keeps it open until the app closes, so the app deletes it the next time it runs. The alternative was a copy of the whole app in another folder, which antivirus programs are wary of.
+
+**"Latest" means the newest in the catalogue.** winget's interface also says which version suits the PC, but it called PowerShell up to date when a newer one existed with a different kind of installer. Phase 2 needs that answer to decide what it can install.
+
+**Matching by name is a last resort.** Only when the entry doesn't match, and only if the version is the same too. Otherwise two copies of a program could get each other's answer.
+
+**The Microsoft Store catalogue isn't searched.** The Store updates its own apps, and searching it would send app names to Microsoft.
+
+**Programs with their own updater** are in `data/own-updaters.json`. They're never offered as updates, even if winget knows a newer version.
+
+**Drivers in the program list** say "couldn't check" even if winget recognises them. They get their own check, with stricter rules, in phase 4.
+
+**Website links** come from the program's own entry in Windows' list, so they're only shown as links to click, with the site's name visible. Anything that isn't an ordinary website address is ignored, and http becomes https.
+
+**Not as administrator.** Same reason as AM New PC: it can run the app as a different account, which would list the wrong person's programs.

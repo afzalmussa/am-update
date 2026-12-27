@@ -1,0 +1,111 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using AMUpdate.Core.Configuration;
+using AMUpdate.ViewModels;
+using AMUpdate.Views;
+
+namespace AMUpdate.UI.Tests;
+
+/// <summary>
+/// Loads each window the way the app does. A missing style, broken binding source or bad
+/// image path in the XAML throws here instead of on a customer's PC.
+/// </summary>
+public class WindowSmokeTests
+{
+    [Theory]
+    [InlineData(1040, 760)]
+    [InlineData(720, 480)]
+    public async Task Main_window_lists_the_programs(int width, int height)
+    {
+        await WpfHost.RunAsync(async () =>
+        {
+            var programs = new ProgramsViewModel(new FakeChecker(), new FakeShell(), new MemoryLog());
+            await programs.LoadAsync();
+            var content = Show(new MainWindow { DataContext = new MainViewModel(new MemoryLog(), new FakeShell(), AppOptions.Default, programs) }, width, height);
+
+            var texts = FindAll<TextBlock>(content).Select(t => t.Text).ToList();
+            Assert.Contains("VLC media player", texts);
+            Assert.Contains("You have 3.0.20. The latest is 3.0.21.", texts);
+            Assert.Contains("Up to date (1)", texts);
+            Assert.All(FindAll<Expander>(content), e => Assert.True(e.ActualWidth <= width));
+            SavePicture(content, $"programs-{width}", width, height);
+        });
+    }
+
+    [Fact]
+    public async Task Main_window_loads_while_checking()
+    {
+        await WpfHost.RunAsync(async () =>
+        {
+            var checker = new FakeChecker { Gate = new TaskCompletionSource() };
+            var programs = new ProgramsViewModel(checker, new FakeShell(), new MemoryLog());
+            var loading = programs.LoadAsync();
+            var content = Show(new MainWindow { DataContext = new MainViewModel(new MemoryLog(), new FakeShell(), new AppOptions(true, []), programs) }, 1040, 760);
+
+            Assert.Contains(FindAll<ProgressBar>(content), b => b.IsIndeterminate);
+            Assert.Contains(FindAll<TextBlock>(content), t => t.Text.StartsWith("Test mode is on", StringComparison.Ordinal) && t.ActualHeight > 0);
+            SavePicture(content, "checking", 1040, 760);
+            checker.Gate.SetResult();
+            await loading;
+        });
+    }
+
+    [Fact]
+    public void Message_window_loads() =>
+        WpfHost.Run(() => Assert.Contains(FindAll<TextBlock>(Show(new MessageWindow("Heading", "Message"), 520, 300)), t => t.Text == "Message"));
+
+    // A window that isn't on screen has no template of its own, so work with its content.
+    private static FrameworkElement Show(Window window, int width, int height)
+    {
+        var content = (FrameworkElement)window.Content;
+        content.Measure(new Size(width, height));
+        content.Arrange(new Rect(0, 0, width, height));
+        content.UpdateLayout();
+        return content;
+    }
+
+    /// <summary>Set AMUPDATE_PICTURES to a folder to keep a picture of each screen, for checking how it looks.</summary>
+    private static void SavePicture(FrameworkElement content, string name, int width, int height)
+    {
+        if (Environment.GetEnvironmentVariable("AMUPDATE_PICTURES") is not { Length: > 0 } folder)
+        {
+            return;
+        }
+
+        var visual = new DrawingVisual();
+        using (var drawing = visual.RenderOpen())
+        {
+            var area = new Rect(0, 0, width, height);
+            drawing.DrawRectangle((Brush)Application.Current.FindResource("LightBrush"), null, area);
+            drawing.DrawRectangle(new VisualBrush(content) { Stretch = Stretch.None }, null, area);
+        }
+
+        var picture = new RenderTargetBitmap(width * 2, height * 2, 192, 192, PixelFormats.Pbgra32);
+        picture.Render(visual);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(picture));
+        Directory.CreateDirectory(folder);
+        using var file = File.Create(Path.Combine(folder, name + ".png"));
+        encoder.Save(file);
+    }
+
+    private static IEnumerable<T> FindAll<T>(DependencyObject parent)
+        where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (var nested in FindAll<T>(child))
+            {
+                yield return nested;
+            }
+        }
+    }
+}

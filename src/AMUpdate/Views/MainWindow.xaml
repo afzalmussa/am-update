@@ -1,0 +1,65 @@
+<Window x:Class="AMUpdate.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:AMUpdate.ViewModels"
+        xmlns:views="clr-namespace:AMUpdate.Views"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
+        Title="AM Update"
+        Icon="pack://application:,,,/AMUpdate;component/Assets/am-icon-white-edge.ico"
+        Style="{StaticResource AppWindowStyle}"
+        Width="1040" Height="760" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        SourceInitialized="Window_SourceInitialized">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: logo, name and what the app is for. -->
+        <Border Grid.Row="0" Background="{StaticResource DarkBrush}" Padding="24,14">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Image Source="pack://application:,,,/AMUpdate;component/Assets/am-icon-on-dark.png"
+                       Width="52" Height="52" Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"
+                       AutomationProperties.Name="AM Software logo" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ProductName}" FontFamily="{StaticResource HeadingFont}"
+                               FontWeight="Bold" FontSize="24" Foreground="{StaticResource OnDarkTextBrush}" />
+                    <TextBlock Text="See which programs on this PC have a newer version" FontSize="15"
+                               Foreground="{StaticResource OnDarkMutedTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Only shown when started with dry-run. -->
+        <Border Grid.Row="1" Background="{StaticResource WarningBackgroundBrush}"
+                BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="0,0,0,2" Padding="24,10"
+                Visibility="{Binding IsDryRun, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold"
+                       Text="Test mode is on. The app will show what it would do, but nothing will be installed." />
+        </Border>
+
+        <views:ProgramsView Grid.Row="2" DataContext="{Binding Programs}" />
+
+        <!-- Footer -->
+        <Border Grid.Row="3" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="0,1,0,0" Padding="24,8">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="AM Software, " FontSize="15" VerticalAlignment="Center" />
+                    <Button Content="amsoftware.uk" Style="{StaticResource LinkButton}" Command="{Binding OpenWebsiteCommand}" Padding="0,6" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="View log" Style="{StaticResource LinkButton}" Command="{Binding ViewLogCommand}" Margin="0,0,16,0" />
+                    <TextBlock Text="{Binding VersionText}" Style="{StaticResource MutedText}" FontSize="14" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

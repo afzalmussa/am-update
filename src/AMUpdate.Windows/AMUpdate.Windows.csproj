@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Real Windows implementations of the service interfaces in AMUpdate.Core. -->
+  <PropertyGroup>
+    <!-- The version at the end gives access to Windows' own list of Store apps and to winget. The app still opens on older versions of Windows 10. -->
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RootNamespace>AMUpdate.Windows</RootNamespace>
+    <!-- Talk to the winget that's installed on the PC, rather than shipping a copy of it. -->
+    <MicrosoftManagementDeployment-FactoryLinkage>none</MicrosoftManagementDeployment-FactoryLinkage>
+    <MicrosoftManagementDeployment-OutputWinMD>false</MicrosoftManagementDeployment-OutputWinMD>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AMUpdate.Core\AMUpdate.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Microsoft's own way for a program to ask winget questions, with exact answers instead of a printed table. -->
+    <PackageReference Include="Microsoft.WindowsPackageManager.ComInterop" Version="1.29.380" />
+    <!-- Kept inside the app. See WingetDescription.cs. -->
+    <EmbeddedResource Include="$(MicrosoftManagementDeployment-WinMDPath)" LogicalName="Microsoft.Management.Deployment.winmd" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AMUpdate.UI.Tests" />
+  </ItemGroup>
+
+</Project>
