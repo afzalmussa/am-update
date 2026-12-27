@@ -46,7 +46,11 @@ public static class SignedAppList
                 throw new InvalidDataException($"The list is too old to use. It was made on {list?.Made:yyyy-MM-dd}.");
             }
 
-            return list with { Programs = list.Programs.Where(IsUsable).ToList() };
+            return list with
+            {
+                Programs = list.Programs.Where(IsUsable).ToList(),
+                Graphics = (list.Graphics ?? []).Where(g => VersionOrder.Compare(g.Version, g.Version) == 0).ToList(),
+            };
         }
         catch (Exception ex) when (ex is JsonException or CryptographicException or FormatException)
         {

@@ -1,4 +1,6 @@
 using AMUpdate.Core.Drivers;
+using AMUpdate.Core.Makers;
+using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Wording;
 using AMUpdate.Tests.Support;
 
@@ -22,7 +24,7 @@ public class DriverCheckerTests
         Date = new DateOnly(2024, 5, 7),
     };
 
-    private static CheckedDriver Check(Device device, params OfferedDriver[] offers) => Assert.Single(DriverChecker.Combine([device], offers));
+    private static CheckedDriver Check(Device device, params OfferedDriver[] offers) => Assert.Single(DriverChecker.Combine([device], offers, [], []));
 
     [Fact]
     public void Offers_a_newer_driver_for_the_right_device()
@@ -99,7 +101,7 @@ public class DriverCheckerTests
     [Fact]
     public void Identical_devices_share_a_line()
     {
-        var result = Assert.Single(DriverChecker.Combine([Sound, Sound with { Id = "b" }], []));
+        var result = Assert.Single(DriverChecker.Combine([Sound, Sound with { Id = "b" }], [], [], []));
 
         Assert.Equal(2, result.Count);
         Assert.Equal("Realtek High Definition Audio (2 of these)", DriversText.Name(result));
@@ -123,7 +125,7 @@ public class DriverCheckerTests
     [Fact]
     public async Task Says_when_Windows_Update_did_not_answer()
     {
-        var result = await new DriverChecker(new Devices(Sound), new Offers(null), new MemoryLog()).CheckAsync();
+        var result = await new DriverChecker(new Devices(Sound), new Offers(null), new Maker(), new Lists(), new MemoryLog()).CheckAsync();
 
         Assert.False(result.WindowsUpdateAnswered);
         Assert.Equal("", DriversText.Summary(result));
@@ -149,5 +151,17 @@ public class DriverCheckerTests
     private sealed class Offers(IReadOnlyList<OfferedDriver>? offers) : IDriverOffers
     {
         public Task<IReadOnlyList<OfferedDriver>?> FindAsync(CancellationToken cancellationToken = default) => Task.FromResult(offers);
+    }
+
+    private sealed class Maker : IMakerDrivers
+    {
+        public PcModel Pc { get; } = new("Dell Inc.", "XPS 15 7590", "0905", null, null);
+
+        public Task<MakerCheck> FindAsync(CancellationToken cancellationToken = default) => Task.FromResult(MakerCheck.None);
+    }
+
+    private sealed class Lists : IAppListSource
+    {
+        public Task<AppList> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(AppList.Empty);
     }
 }

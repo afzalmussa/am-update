@@ -12,11 +12,11 @@ public sealed class Maker(HttpClient http, Func<string, string?> companyThatSign
 {
     /// <param name="previous">Yesterday's list. A program whose version hasn't changed isn't downloaded again.</param>
     /// <returns>The list, and how many programs couldn't be looked up. Those keep yesterday's line, if they had one.</returns>
-    public async Task<(AppList List, int Failed)> MakeAsync(IReadOnlyList<Rule> rules, AppList previous)
+    public async Task<(AppList List, int Failed)> MakeAsync(RuleFile rules, AppList previous)
     {
         var lines = new List<AppListEntry>();
         var failed = 0;
-        foreach (var rule in rules)
+        foreach (var rule in rules.Programs)
         {
             var before = previous.Programs.FirstOrDefault(p => p.Id == rule.Id);
             try
@@ -34,7 +34,25 @@ public sealed class Maker(HttpClient http, Func<string, string?> companyThatSign
             }
         }
 
-        return (new AppList(DateTimeOffset.UtcNow, lines), failed);
+        var graphics = new List<GraphicsEntry>();
+        foreach (var rule in rules.Graphics)
+        {
+            try
+            {
+                var version = Rules.FindVersion(await http.GetStringAsync(rule.VersionPage), rule.VersionPattern)
+                    ?? throw new InvalidDataException("The website doesn't have a version where the rule says it should be.");
+                graphics.Add(new GraphicsEntry { Id = rule.Id, Maker = rule.Maker, Names = rule.Names, Version = version });
+                say($"{rule.Id}: {version}.");
+            }
+            catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or OperationCanceledException)
+            {
+                failed++;
+                say($"::warning::{rule.Id}: {ex.Message}");
+                graphics.AddRange(previous.Graphics.Where(g => g.Id == rule.Id));
+            }
+        }
+
+        return (new AppList(DateTimeOffset.UtcNow, lines) { Graphics = graphics }, failed);
     }
 
     private async Task<AppListEntry> LookUpAsync(Rule rule, AppListEntry? before)

@@ -1,5 +1,6 @@
 using AMUpdate.Core.Drivers;
 using AMUpdate.Core.Logging;
+using AMUpdate.Core.Makers;
 using AMUpdate.Core.Platform;
 using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
@@ -68,7 +69,11 @@ internal sealed class FakeChecker : IProgramChecker
 
 internal sealed class FakeDriverChecker : IDriverChecker
 {
-    public DriverCheckResult Result { get; set; } = new(Samples.Drivers, true);
+    public DriverCheckResult Result { get; set; } = new(Samples.Drivers, true)
+    {
+        Pc = new PcModel("LENOVO", "Legion Pro 5 16IRX8", "82WK", null, null),
+        Maker = MakerAnswer.Checked,
+    };
 
     public Exception? Problem { get; set; }
 
@@ -152,8 +157,9 @@ internal static class Samples
     [
         Driver("Realtek High Definition Audio", "MEDIA", "Realtek Semiconductor Corp.", "6.0.9549.1", DriverStatus.UpdateAvailable, "Realtek - MEDIA - 6.0.9669.1"),
         Driver("Intel(R) Wi-Fi 6 AX201 160MHz", "Net", "Intel", "22.200.0.6", DriverStatus.UpdateAvailable, "Intel - Net - 23.60.1.2"),
+        Driver("NVIDIA GeForce RTX 4070", "Display", "NVIDIA", "32.0.15.6636", DriverStatus.MakerHasNewer) with { FromMaker = new MakerDriver("NVIDIA", "Graphics driver", "581.57", null, []) },
         Driver("Fingerprint reader", "Biometric", "Synaptics", "5.5.12.1", DriverStatus.NeedsAttention, problem: 43),
-        Driver("NVIDIA GeForce RTX 4070", "Display", "NVIDIA", "32.0.15.6636", DriverStatus.NothingNewer),
+        Driver("Bluetooth adapter", "Bluetooth", "Intel", "22.250.0.2", DriverStatus.NothingNewer),
         Driver("Samsung SSD 990 PRO 2TB", "DiskDrive", "Microsoft", "10.0.26100.1", DriverStatus.LeftAlone),
         Driver("USB Root Hub (USB 3.0)", "USB", "Microsoft", "10.0.26100.1", DriverStatus.FromWindows) with { Count = 2 },
     ];

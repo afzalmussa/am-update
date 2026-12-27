@@ -46,9 +46,28 @@ public sealed record AppListEntry
         && FileSystemName.MatchesSimpleExpression(Publisher, program.Publisher ?? "");
 }
 
+/// <summary>The newest graphics driver on its maker's website. AM Update only says it's there.</summary>
+public sealed record GraphicsEntry
+{
+    public required string Id { get; init; }
+
+    /// <summary>Such as "NVIDIA".</summary>
+    public required string Maker { get; init; }
+
+    /// <summary>The graphics cards it's for, by the name Windows shows. A * stands for anything.</summary>
+    public required IReadOnlyList<string> Names { get; init; }
+
+    /// <summary>In the maker's own numbering, such as 566.36.</summary>
+    public required string Version { get; init; }
+
+    public bool Fits(string name) => Names.Any(n => FileSystemName.MatchesSimpleExpression(n, name));
+}
+
 /// <summary>AM Update's own list, for programs winget doesn't recognise. Made once a day and signed.</summary>
 public sealed record AppList(DateTimeOffset Made, IReadOnlyList<AppListEntry> Programs)
 {
+    public IReadOnlyList<GraphicsEntry> Graphics { get; init; } = [];
+
     public static AppList Empty { get; } = new(DateTimeOffset.MinValue, []);
 
     internal static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web) { WriteIndented = true };

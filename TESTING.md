@@ -54,3 +54,12 @@ The list is only published once the signing key is set up (see [docs/releasing.m
 6. **Something wrong.** Anything with a yellow triangle in Device Manager is under **Not working properly**, unless there's a newer driver for it.
 7. **No internet.** With Wi-Fi off, **Check again** says Windows Update didn't answer, and the devices are still listed.
 8. **Nothing changes.** This version only looks. Device Manager shows the same versions afterwards.
+
+## Version 0.5 (phase 5): PC and graphics makers
+
+1. **Your PC's name.** The **From the maker** box names the PC, or the motherboard if somebody built it.
+2. **Links.** Each button opens the right maker's driver page.
+3. **NVIDIA card.** The row shows Windows' version and NVIDIA's own number, such as 566.36. Compare it with the NVIDIA app. If the app list is set up and there's a newer one, the card is under **Newer on the maker's website**.
+4. **A Dell or Lenovo, if you have one to hand.** It says it also checked the maker's list. Look up two or three of the drivers it lists on the maker's website and check the versions match.
+5. **Other makers.** It says the maker doesn't have a list AM Update can read, and names the maker's own app.
+6. **Nothing changes.** Drivers from makers are only pointed out. AM Update doesn't download them.

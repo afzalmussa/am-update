@@ -99,6 +99,12 @@ jobs:
           dotnet run --project tools/AMUpdate.AppList -c Release -- data/app-list-rules.json $env:AMUPDATE_REAL_LIST
           dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Installs" --logger "console;verbosity=detailed"
 
+      - name: Read Dell's and Lenovo's lists
+        continue-on-error: true
+        env:
+          AMUPDATE_REAL_LISTS: 1
+        run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealMakerListTests" --logger "console;verbosity=detailed"
+
   core-on-linux:
     # Proves AMUpdate.Core stays free of Windows-only code.
     name: Core tests on Linux

@@ -34,10 +34,13 @@ A driver is the small program that lets Windows use one of the PC's parts, such 
 | Answer | What it means |
 | --- | --- |
 | Newer driver available | Windows Update has a newer one. Both versions and dates are shown |
+| Newer on the maker's website | Windows Update has nothing newer, but the maker of the PC or the graphics card does |
 | Not working properly | Windows says something is wrong with the device, or it has no driver, and Windows Update has nothing newer |
-| Nothing newer from Windows Update | The maker of the PC or the part might still have one |
+| Nothing newer found | Neither Windows Update nor the maker's list, if AM Update could read one, has a newer driver |
 | Left alone on purpose | The PC's own start-up software (BIOS) and the parts that run its drives. AM Update never changes these |
 | Comes with Windows | Updated along with Windows |
+
+On a Dell, Alienware or Lenovo PC, AM Update also reads the maker's own list of drivers for that exact model. For NVIDIA GeForce RTX and GTX 16 cards it knows NVIDIA's newest version. Other makers don't publish a list it can read, so there's a link to their website instead.
 
 Windows offers many of these drivers free of charge under Settings > Windows Update > Advanced options > Optional updates, and there's a button that opens that page.
 
@@ -49,7 +52,7 @@ Windows offers many of these drivers free of charge under Settings > Windows Upd
 - A download can be stopped. Once an installer is running, AM Update lets it finish, because stopping half way can leave a program broken.
 - While it checks, it puts one small hidden file (`Microsoft.Management.Deployment.winmd`, from Microsoft) in the folder it's in, then moves it to Windows' temporary folder. Windows needs it to talk to winget.
 - It doesn't run as administrator. If an installer needs permission, Windows asks you.
-- Your list of programs isn't sent anywhere. winget downloads its catalogue, AM Update downloads its list from GitHub, and the comparison happens on your PC. **Tell AM Software** only opens an email in your own email program, and you decide whether to send it.
+- Your list of programs isn't sent anywhere. winget downloads its catalogue, AM Update downloads its list from GitHub, and the comparison happens on your PC. On a Dell or Lenovo, it downloads the driver list for that model from the maker, which tells them only which model was asked about. **Tell AM Software** only opens an email in your own email program, and you decide whether to send it.
 - Everything it finds goes in a log you can open with **View log**. The logs are kept in `%LocalAppData%\AMSoftware\Update\logs`.
 
 ## System requirements

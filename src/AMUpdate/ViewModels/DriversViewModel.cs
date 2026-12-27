@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AMUpdate.Core.Drivers;
 using AMUpdate.Core.Logging;
+using AMUpdate.Core.Makers;
 using AMUpdate.Core.Platform;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -38,6 +39,17 @@ public sealed partial class DriversViewModel(IDriverChecker checker, IShell shel
 
     public string OpenOptionalUpdatesText => DriversText.OpenOptionalUpdates;
 
+    public string MakerHeading => DriversText.MakerHeading;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasMaker))]
+    private string _makerText = "";
+
+    public bool HasMaker => MakerText.Length > 0 || MakerLinks.Count > 0;
+
+    /// <summary>The PC's maker first, then the maker of each graphics card.</summary>
+    public ObservableCollection<MakerLinkViewModel> MakerLinks { get; } = [];
+
     private bool CanCheckAgain => !IsChecking;
 
     [RelayCommand(CanExecute = nameof(CanCheckAgain))]
@@ -50,12 +62,20 @@ public sealed partial class DriversViewModel(IDriverChecker checker, IShell shel
         shell.OpenSettings(OptionalUpdatesPage);
     }
 
+    private void OpenWebsite(string address)
+    {
+        log.Info($"The person opened {address}.");
+        shell.OpenWebsite(address);
+    }
+
     public async Task LoadAsync()
     {
         IsChecking = true;
         Groups.Clear();
         NoteText = "";
         HasOffers = false;
+        MakerLinks.Clear();
+        MakerText = "";
         SummaryText = DriversText.Checking;
         try
         {
@@ -65,6 +85,16 @@ public sealed partial class DriversViewModel(IDriverChecker checker, IShell shel
                 Groups.Add(new DriverGroupViewModel(group.Key, group.Select(d => new DriverViewModel(d)).ToList()));
             }
 
+            var makers = result.Drivers.Where(d => d.Device.Class == "Display").Select(d => MakerSupport.ForGraphics(d.Device.Name))
+                .Prepend(result.Pc is null ? null : MakerSupport.ForPc(result.Pc))
+                .OfType<MakerSupport>().Distinct();
+            foreach (var maker in makers)
+            {
+                MakerLinks.Add(new MakerLinkViewModel(DriversText.Open(maker), () => OpenWebsite(maker.Address)));
+            }
+
+            MakerText = DriversText.Maker(result);
+            OnPropertyChanged(nameof(HasMaker));
             SummaryText = DriversText.Summary(result);
             NoteText = result.WindowsUpdateAnswered ? "" : DriversText.NoWindowsUpdate;
             HasOffers = result.Count(DriverStatus.UpdateAvailable) > 0;
@@ -82,6 +112,14 @@ public sealed partial class DriversViewModel(IDriverChecker checker, IShell shel
     }
 }
 
+public sealed partial class MakerLinkViewModel(string text, Action open)
+{
+    public string Text { get; } = text;
+
+    [RelayCommand]
+    private void Open() => open();
+}
+
 public sealed partial class DriverGroupViewModel(DriverStatus status, IReadOnlyList<DriverViewModel> drivers) : ObservableObject
 {
     public DriverStatus Status { get; } = status;
@@ -94,7 +132,7 @@ public sealed partial class DriverGroupViewModel(DriverStatus status, IReadOnlyL
 
     /// <summary>The groups worth looking at start open.</summary>
     [ObservableProperty]
-    private bool _isOpen = status is DriverStatus.UpdateAvailable or DriverStatus.NeedsAttention;
+    private bool _isOpen = status is DriverStatus.UpdateAvailable or DriverStatus.MakerHasNewer or DriverStatus.NeedsAttention;
 }
 
 public sealed class DriverViewModel(CheckedDriver item)

@@ -33,7 +33,7 @@ public class AppListToolTests
     };
 
     private Task<(AppList List, int Failed)> MakeAsync(Site site, Rule rule, AppList? previous = null, string? company = "Maker Ltd") =>
-        new Maker(new HttpClient(site), _ => company, null, _said.Add).MakeAsync([rule], previous ?? AppList.Empty);
+        new Maker(new HttpClient(site), _ => company, null, _said.Add).MakeAsync(new RuleFile([rule], []), previous ?? AppList.Empty);
 
     [Fact]
     public async Task Finds_the_newest_version_and_fingerprints_the_installer()
@@ -95,9 +95,23 @@ public class AppListToolTests
     }
 
     [Fact]
+    public async Task Looks_up_graphics_drivers_and_keeps_yesterdays_answer_when_it_cannot()
+    {
+        var rule = new GraphicsRule { Id = "nvidia", Maker = "NVIDIA", Names = ["NVIDIA GeForce RTX *"], VersionPage = "https://maker.example.com/driver", VersionPattern = "\"Version\" : \"([\\d.]+)\"" };
+        var file = new RuleFile([], [rule]);
+        var up = new Maker(new HttpClient(new Site(_ => "{\"Version\" : \"566.36\"}"u8.ToArray())), _ => null, null, _said.Add);
+        var down = new Maker(new HttpClient(new Site(_ => null)), _ => null, null, _said.Add);
+
+        var first = (await up.MakeAsync(file, AppList.Empty)).List;
+        Assert.Equal("566.36", Assert.Single(first.Graphics).Version);
+        Assert.Equal(first.Graphics, (await down.MakeAsync(file, first)).List.Graphics);
+    }
+
+    [Fact]
     public void The_real_rules_are_complete_and_use_the_makers_own_sites()
     {
-        var rules = Rules.Parse(RepoFiles.Read("data", "app-list-rules.json"));
+        var file = Rules.Parse(RepoFiles.Read("data", "app-list-rules.json"));
+        var rules = file.Programs;
 
         Assert.Equal(rules.Count, rules.Select(r => r.Id).Distinct().Count());
         Assert.All(rules, r =>

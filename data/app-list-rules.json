@@ -104,5 +104,16 @@
       "company": "The Document Foundation",
       "terms": "https://www.libreoffice.org/about-us/licenses"
     }
+  ],
+  // The newest graphics drivers, by the makers' own numbering. The app only says that one is there and links to the
+  // maker's website. names: the graphics cards the driver is for. Older cards get a different one, so they're left out.
+  "graphics": [
+    {
+      "id": "nvidia-geforce",
+      "maker": "NVIDIA",
+      "names": ["NVIDIA GeForce RTX *", "NVIDIA GeForce GTX 16*"],
+      "versionPage": "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&pfid=942&osID=135&languageCode=1033&beta=0&isWHQL=1&dltype=-1&dch=1&upCRD=0&qnf=0&sort1=1&numberOfResults=1",
+      "versionPattern": "\"Version\"\\s*:\\s*\"(\\d{3}\\.\\d{2})\""
+    }
   ]
 }

@@ -34,14 +34,30 @@ public sealed record Rule
     public string? Terms { get; init; }
 }
 
+/// <summary>One graphics card maker in data/app-list-rules.json. Only the version is looked up. Nothing is downloaded.</summary>
+public sealed record GraphicsRule
+{
+    public required string Id { get; init; }
+
+    public required string Maker { get; init; }
+
+    public required IReadOnlyList<string> Names { get; init; }
+
+    public required string VersionPage { get; init; }
+
+    public required string VersionPattern { get; init; }
+}
+
+public sealed record RuleFile(IReadOnlyList<Rule> Programs, IReadOnlyList<GraphicsRule> Graphics);
+
 public static class Rules
 {
-    public static IReadOnlyList<Rule> Parse(string json) =>
+    public static RuleFile Parse(string json) =>
         JsonSerializer.Deserialize<RuleFile>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web)
         {
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true,
-        })?.Programs ?? throw new InvalidDataException("The rules file is empty.");
+        }) ?? throw new InvalidDataException("The rules file is empty.");
 
     /// <summary>The newest version a page mentions.</summary>
     public static string? FindVersion(string page, string pattern) =>
@@ -50,6 +66,4 @@ public static class Rules
             .Where(v => Core.Programs.VersionOrder.Compare(v, v) == 0)
             .Order(Comparer<string>.Create((a, b) => Core.Programs.VersionOrder.Compare(a, b) ?? 0))
             .LastOrDefault();
-
-    private sealed record RuleFile(IReadOnlyList<Rule> Programs);
 }

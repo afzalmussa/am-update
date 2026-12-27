@@ -62,6 +62,26 @@
                     </StackPanel>
                 </Border>
 
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="24,16"
+                        Visibility="{Binding HasMaker, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding MakerHeading}" Style="{StaticResource SubheadingText}" />
+                        <TextBlock Text="{Binding MakerText}" Style="{StaticResource BodyText}" Margin="0,6,0,4" />
+                        <ItemsControl ItemsSource="{Binding MakerLinks}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:MakerLinkViewModel}">
+                                    <Button Content="{Binding Text}" Style="{StaticResource LinkButton}" Command="{Binding OpenCommand}" Padding="0,6" Margin="0,0,24,0" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
                 <Button Content="Check again" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,0,0,20"
                         Command="{Binding CheckAgainCommand}" />
 

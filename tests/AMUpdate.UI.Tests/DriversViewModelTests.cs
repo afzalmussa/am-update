@@ -21,9 +21,20 @@ public class DriversViewModelTests
         var screen = await Load();
 
         Assert.Equal(Enum.GetValues<DriverStatus>(), screen.Groups.Select(g => g.Status));
-        Assert.Equal([true, true, false, false, false], screen.Groups.Select(g => g.IsOpen));
+        Assert.Equal([true, true, true, false, false, false], screen.Groups.Select(g => g.IsOpen));
         Assert.Equal("Newer driver available (2)", screen.Groups[0].Title);
         Assert.False(screen.HasNote);
+    }
+
+    [Fact]
+    public async Task Links_to_the_maker_of_the_PC_and_of_the_graphics_card()
+    {
+        var screen = await Load();
+
+        Assert.Equal(["Open Lenovo's driver page", "Open NVIDIA's driver page"], screen.MakerLinks.Select(l => l.Text));
+        Assert.Contains("also checked Lenovo's own list", screen.MakerText);
+        screen.MakerLinks[1].OpenCommand.Execute(null);
+        Assert.StartsWith("https://www.nvidia.com/", Assert.Single(_shell.Opened));
     }
 
     [Fact]

@@ -99,3 +99,17 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 **"Nothing newer from Windows Update", not "up to date".** The maker may have a newer one, which is what phase 5 looks at.
 
 **The free route is on the same screen.** Installing drivers from the app will be a Pro feature, so the screen says that Windows offers many of them free of charge and opens the right page.
+
+## Phase 5: PC and graphics makers
+
+**Dell and Lenovo publish lists a program can read,** the same ones their own update tools use, for home models as well as business ones. Each driver comes with the exact devices it's for, so it can be compared with what's installed. AM Update only reads them and links to the maker's website.
+
+**HP's list only covers business models,** and ASUS, Acer, MSI and the rest don't have one. Guessing from their web pages would go wrong quietly, so the app links to the maker's site and names the maker's own app.
+
+**When a maker's version can't be trusted, it isn't shown.** Makers sometimes give the version of the whole download rather than the driver. Dell's Wi-Fi download is 50.26 when the driver inside is 24.80. The version has to have the same number of parts, and its first number can't have jumped. A date earlier than the installed driver's rules it out too.
+
+**Drivers that are part of Windows and work are left out,** otherwise every small part of the motherboard would be listed.
+
+**NVIDIA's version comes from the daily job,** in the same signed file as phase 3's list. NVIDIA doesn't document the page it comes from, so if it changes, the job warns us and the app stops mentioning NVIDIA. Older cards get a different driver, so only GeForce RTX and GTX 16 cards are compared.
+
+**AMD and Intel** only have pages for people to read, so there's a link to each.

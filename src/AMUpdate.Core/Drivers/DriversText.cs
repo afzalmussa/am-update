@@ -1,4 +1,5 @@
 using System.Globalization;
+using AMUpdate.Core.Makers;
 
 namespace AMUpdate.Core.Drivers;
 
@@ -22,8 +23,9 @@ public static class DriversText
     public static string Heading(DriverStatus status) => status switch
     {
         DriverStatus.UpdateAvailable => "Newer driver available",
+        DriverStatus.MakerHasNewer => "Newer on the maker's website",
         DriverStatus.NeedsAttention => "Not working properly",
-        DriverStatus.NothingNewer => "Nothing newer from Windows Update",
+        DriverStatus.NothingNewer => "Nothing newer found",
         DriverStatus.LeftAlone => "Left alone on purpose",
         DriverStatus.FromWindows => "Comes with Windows",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
@@ -32,8 +34,9 @@ public static class DriversText
     public static string Explanation(DriverStatus status) => status switch
     {
         DriverStatus.UpdateAvailable => "Windows Update has a newer driver for each of these.",
+        DriverStatus.MakerHasNewer => "Windows Update has nothing newer for these, but the maker of the PC or the graphics card does. The links above go to the right websites. If everything works, there's no need to change them.",
         DriverStatus.NeedsAttention => "Windows says there's something wrong with these, and Windows Update doesn't have a newer driver. The PC maker's website is the next place to look.",
-        DriverStatus.NothingNewer => "Windows Update has no newer driver for these. The maker of the PC or the part sometimes publishes one earlier.",
+        DriverStatus.NothingNewer => "Windows Update has no newer driver for these, and neither does the PC maker's list if AM Update could read one.",
         DriverStatus.LeftAlone => "These are the PC's own start-up software and the parts that run its drives. If an update to one of these goes wrong, the PC may not start, so AM Update never changes them. If you need to, use the PC maker's own instructions.",
         DriverStatus.FromWindows => "These use drivers that are part of Windows, which Windows Update looks after.",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
@@ -44,13 +47,14 @@ public static class DriversText
     public static string Detail(CheckedDriver item)
     {
         var device = item.Device;
+        var numbered = DriverRules.NvidiaVersion(device) is { } nvidia ? $" ({nvidia})" : "";
         var now = device.HasNoDriver || device.DriverVersion is null
             ? "It doesn't have a driver."
-            : $"You have {device.DriverVersion}{Dated(device.DriverDate)}.";
+            : $"You have {device.DriverVersion}{numbered}{Dated(device.DriverDate)}.";
         var problem = device.Problem is 0 or 28 ? "" : $" Windows reports a problem with it (code {device.Problem}).";
-        return item.Offer is { } offer
-            ? $"{now}{problem} Windows Update has {offer.Version ?? "a newer one"}{Dated(offer.Date)}."
-            : now + problem;
+        var offer = item.Offer is { } offered ? $" Windows Update has {offered.Version ?? "a newer one"}{Dated(offered.Date)}." : "";
+        var maker = item.FromMaker is { } own ? $" {own.Maker} has {own.Version}{Dated(own.Date)}." : "";
+        return now + problem + offer + maker;
     }
 
     /// <summary>The line at the top. It says who was asked, because a maker can have a newer driver than Windows Update.</summary>
@@ -75,6 +79,31 @@ public static class DriversText
             var count => $"Windows Update has newer drivers for {count} devices.",
         } + second;
     }
+
+    public const string MakerHeading = "From the maker";
+
+    /// <summary>What was asked about this PC, and where else to look. Empty if nothing is known about the PC.</summary>
+    public static string Maker(DriverCheckResult result)
+    {
+        if (result.Pc?.Name is not { } name)
+        {
+            return "";
+        }
+
+        var maker = MakerSupport.ForPc(result.Pc);
+        var app = maker?.App is { } own ? $" {Capital(own)} is its own app for this." : "";
+        return result.Maker switch
+        {
+            MakerAnswer.Checked => $"This PC is a {name}. AM Update also checked {maker?.Name ?? "its maker"}'s own list of drivers for it.",
+            MakerAnswer.Failed => $"This PC is a {name}. AM Update couldn't read {maker?.Name ?? "its maker"}'s list of drivers just now, so look on its website.{app}",
+            _ when maker is null => $"This PC is a {name}.",
+            _ => $"This PC is a {name}. {maker.Name} doesn't have a list of drivers AM Update can read, so look on its website.{app}",
+        };
+    }
+
+    public static string Open(MakerSupport maker) => $"Open {maker.Name}'s driver page";
+
+    private static string Capital(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 
     private static string Dated(DateOnly? date) => date is { } day ? $", dated {day.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("en-GB"))}" : "";
 }

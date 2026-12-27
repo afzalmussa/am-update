@@ -27,7 +27,8 @@ catch (Exception ex) when (ex is HttpRequestException or InvalidDataException)
 var rules = Rules.Parse(File.ReadAllText(args[0]));
 var maker = new Maker(http, CompanyThatSigned, Setting("GITHUB_TOKEN"), Console.WriteLine);
 var (list, failed) = await maker.MakeAsync(rules, previous);
-Console.WriteLine($"{list.Programs.Count} of {rules.Count} programs are on the list. {failed} couldn't be looked up today.");
+var count = rules.Programs.Count + rules.Graphics.Count;
+Console.WriteLine($"{list.Programs.Count + list.Graphics.Count} of {count} programs and graphics drivers are on the list. {failed} couldn't be looked up today.");
 
 if (Setting("APP_LIST_KEY") is not { } key)
 {
@@ -42,7 +43,7 @@ else
 }
 
 // One website being down for a day doesn't matter. Most of them failing does.
-return failed * 2 > rules.Count ? 1 : 0;
+return failed * 2 > count ? 1 : 0;
 
 static string? Setting(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value.Trim() : null;
 

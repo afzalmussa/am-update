@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using AMUpdate.Core.Configuration;
 using AMUpdate.Core.Drivers;
 using AMUpdate.Core.Logging;
+using AMUpdate.Core.Makers;
 using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
@@ -11,6 +12,7 @@ using AMUpdate.Services;
 using AMUpdate.ViewModels;
 using AMUpdate.Views;
 using AMUpdate.Windows.Drivers;
+using AMUpdate.Windows.Makers;
 using AMUpdate.Windows.Platform;
 using AMUpdate.Windows.Programs;
 using AMUpdate.Windows.Updates;
@@ -69,14 +71,25 @@ public partial class App : Application
         }
 
         var shell = new WindowsShell(_log);
+        var registry = new WindowsRegistryReader();
+        var ownList = new OnlineAppList(http, _log);
         var checker = new ProgramChecker(
-            [new InstalledProgramReader(new WindowsRegistryReader(), _log), new StoreAppReader(_log)],
+            [new InstalledProgramReader(registry, _log), new StoreAppReader(_log)],
             new WingetCatalogue(_log),
-            new OnlineAppList(http, _log),
+            ownList,
             OwnUpdaters.BuiltIn(),
             _log);
         var programs = new ProgramsViewModel(checker, updater, dialogs, shell, _log);
-        var drivers = new DriversViewModel(new DriverChecker(new WindowsDeviceList(_log), new WindowsUpdateDrivers(_log), _log), shell, _log);
+        var windows = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000) ? "Windows 11" : "Windows 10";
+        var drivers = new DriversViewModel(
+            new DriverChecker(
+                new WindowsDeviceList(_log),
+                new WindowsUpdateDrivers(_log),
+                new MakerDriverFinder(PcModel.Read(registry, _log), [new DellList(http, new WindowsCabinet(), windows), new LenovoList(http, windows)], _log),
+                ownList,
+                _log),
+            shell,
+            _log);
 
         var window = new MainWindow { DataContext = new MainViewModel(_log, shell, options, programs, drivers) };
         MainWindow = window;

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using AMUpdate.Core.Makers;
 using AMUpdate.Core.Programs;
 
 namespace AMUpdate.Core.Drivers;
@@ -46,6 +47,51 @@ public static partial class DriverRules
         return SameMaker(device.Provider, offer.Provider) && VersionOrder.Compare(offer.Version, device.DriverVersion) is { } order
             ? order > 0
             : offered > current;
+    }
+
+    /// <summary>
+    /// Whether the PC maker's driver is newer. Its version has to be written the same way as the one in use, because
+    /// makers sometimes give the version of the whole download instead. A driver that's part of Windows and works is
+    /// left out, or every small part of the motherboard would be listed.
+    /// </summary>
+    public static bool IsNewer(Device device, MakerDriver driver)
+    {
+        if (device.HasNoDriver)
+        {
+            return true;
+        }
+
+        return device.DriverVersion is { } current
+            && string.Equals(device.Provider, "Microsoft", StringComparison.OrdinalIgnoreCase) == false
+            && IsWrittenTheSameWay(current, driver.Version)
+            && VersionOrder.Compare(driver.Version, current) > 0
+            && (driver.Date is null || device.DriverDate is null || driver.Date >= device.DriverDate);
+    }
+
+    /// <summary>
+    /// Dell gives its Wi-Fi download version 50.26.820.2552, when the driver inside is 24.80.0.2. A first number that
+    /// jumps like that belongs to something else.
+    /// </summary>
+    private static bool IsWrittenTheSameWay(string current, string offered)
+    {
+        var (first, second) = (current.Split('.'), offered.Split('.'));
+        return first.Length == second.Length
+            && long.TryParse(first[0], out var now) && long.TryParse(second[0], out var next)
+            && next <= now + (now / 4) + 2;
+    }
+
+    /// <summary>
+    /// The version in NVIDIA's own numbering, which is on its website. Windows' "32.0.15.6636" is NVIDIA's "566.36".
+    /// </summary>
+    public static string? NvidiaVersion(Device device)
+    {
+        if (device is not { Class: "Display", Provider: "NVIDIA", DriverVersion: { } version })
+        {
+            return null;
+        }
+
+        var digits = version.Replace(".", "", StringComparison.Ordinal);
+        return digits.Length > 5 && digits.All(char.IsAsciiDigit) ? $"{digits[^5..^2]}.{digits[^2..]}" : null;
     }
 
     // "Intel" and "Intel Corporation" are the same maker.
