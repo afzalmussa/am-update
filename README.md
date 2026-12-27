@@ -25,7 +25,7 @@ The latest versions come from winget, the app installer that comes with Windows 
 ## Is it safe to use?
 
 - It only reads the list of programs. Nothing is installed, changed or removed.
-- While it checks, it puts one small hidden file (`Microsoft.Management.Deployment.winmd`, from Microsoft) in the folder it's in, then removes it. Windows needs it to talk to winget.
+- While it checks, it puts one small hidden file (`Microsoft.Management.Deployment.winmd`, from Microsoft) in the folder it's in, then moves it to Windows' temporary folder. Windows needs it to talk to winget.
 - It doesn't ask for administrator permission.
 - Your list of programs isn't sent anywhere. winget downloads its catalogue, and the comparison happens on your PC.
 - Everything it finds goes in a log you can open with **View log**. The logs are kept in `%LocalAppData%\AMSoftware\Update\logs`.

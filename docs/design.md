@@ -26,7 +26,7 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 
 **winget is asked directly, not read from its printed table.** The table cuts long names and ids short when a program reads it. Microsoft's interface for other programs (`Microsoft.Management.Deployment`) gives exact answers, including which entry in Windows' list each program is, so matching rarely relies on names.
 
-**One small file beside the app during a check.** Windows needs Microsoft's description of winget's interface (`Microsoft.Management.Deployment.winmd`) and only looks for it in the app's own folder. The app is a single file, so it saves the description there, hidden, and removes it when the check ends. The alternative was a copy of the whole app in another folder, which antivirus programs are wary of.
+**One small file beside the app during a check.** Windows needs Microsoft's description of winget's interface (`Microsoft.Management.Deployment.winmd`) and only looks for it in the app's own folder. The app is a single file, so it saves the description there, hidden, and moves it to the temporary folder when the check ends. It can't be deleted straight away because Windows keeps it open until the app closes, so the app deletes it the next time it runs. The alternative was a copy of the whole app in another folder, which antivirus programs are wary of.
 
 **"Latest" means the newest in the catalogue.** winget's interface also says which version suits the PC, but it called PowerShell up to date when a newer one existed with a different kind of installer. Phase 2 needs that answer to decide what it can install.
 
