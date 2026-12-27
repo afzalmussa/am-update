@@ -74,6 +74,14 @@ public class InstalledProgramReaderTests
         Assert.Equal(isDriver, Assert.Single(Read()).IsDriver);
     }
 
+    [Theory]
+    [InlineData(@"C:\Program Files\App\app.exe,0", @"C:\Program Files\App\app.exe")]
+    [InlineData(@"""C:\Program Files\App\app.exe"",-101", @"C:\Program Files\App\app.exe")]
+    [InlineData(@"C:\Program Files\App, Inc\app.exe", @"C:\Program Files\App, Inc\app.exe")]
+    [InlineData(@"C:\Windows\Installer\{A}\icon.ico", null)]
+    [InlineData(null, null)]
+    public void Finds_the_programs_own_file(string? icon, string? expected) => Assert.Equal(expected, InstalledProgramReader.MainFile(icon));
+
     [Fact]
     public void Takes_the_first_usable_website()
     {

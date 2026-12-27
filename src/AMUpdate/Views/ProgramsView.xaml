@@ -11,6 +11,21 @@
         <DataTemplate x:Key="ProgramRow" DataType="{x:Type vm:ProgramViewModel}">
             <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10">
                 <DockPanel>
+                    <CheckBox DockPanel.Dock="Left" Style="{StaticResource ChoiceCheckBox}" VerticalAlignment="Top" AutomationProperties.Name="{Binding TickName}"
+                              IsChecked="{Binding IsTicked}" IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Not}}"
+                              Visibility="{Binding CanTick, Converter={StaticResource BoolToVisibility}}" />
+                    <Button DockPanel.Dock="Right" Content="Update" AutomationProperties.Name="{Binding UpdateName}"
+                            Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Command="{Binding UpdateCommand}" IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Not}}"
+                            Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibility}}" />
+                    <Button DockPanel.Dock="Right" Content="{Binding SkipText}" AutomationProperties.Name="{Binding SkipName}"
+                            Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Command="{Binding SkipCommand}" IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Not}}"
+                            Visibility="{Binding CanTick, Converter={StaticResource BoolToVisibility}}" />
+                    <Button DockPanel.Dock="Right" Content="Stop" AutomationProperties.Name="{Binding StopName}"
+                            Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Command="{Binding StopCommand}"
+                            Visibility="{Binding CanStop, Converter={StaticResource BoolToVisibility}}" />
                     <Button DockPanel.Dock="Right" Content="{Binding WebsiteText}" AutomationProperties.Name="{Binding WebsiteName}"
                             Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="16,0,0,0"
                             Command="{Binding OpenWebsiteCommand}"
@@ -20,6 +35,13 @@
                         <TextBlock Text="{Binding Detail}" Style="{StaticResource BodyText}" />
                         <TextBlock Text="{Binding Publisher}" Style="{StaticResource MutedText}" FontSize="14"
                                    Visibility="{Binding HasPublisher, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding ProgressText}" Style="{StaticResource BodyText}" FontWeight="SemiBold" Margin="0,6,0,0"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding HasProgress, Converter={StaticResource BoolToVisibility}}" />
+                        <ProgressBar Style="{StaticResource AppProgressBar}" Margin="0,6,0,4" Width="320" HorizontalAlignment="Left"
+                                     IsIndeterminate="{Binding IsPercentKnown, Converter={StaticResource Not}}" Value="{Binding Percent, Mode=OneWay}"
+                                     AutomationProperties.Name="{Binding ProgressText}"
+                                     Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -32,6 +54,14 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Explanation}" Style="{StaticResource MutedText}" Margin="0,4,0,14" />
                         <ItemsControl ItemsSource="{Binding Programs}" ItemTemplate="{StaticResource ProgramRow}" Focusable="False" />
+                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,8"
+                                Visibility="{Binding CanTellUs, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding TellUsExplanation}" Style="{StaticResource MutedText}" Margin="0,0,0,10" />
+                                <Button Content="{Binding TellUsText}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                                        Command="{Binding TellUsCommand}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Expander>
             </Border>
@@ -58,8 +88,11 @@
                     <TextBlock Text="{Binding NoteText}" Style="{StaticResource BodyText}" AutomationProperties.LiveSetting="Polite" />
                 </Border>
 
-                <Button Content="Check again" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,0,0,20"
-                        Command="{Binding CheckAgainCommand}" />
+                <WrapPanel Margin="0,0,0,12">
+                    <Button Content="{Binding Batch.ProgramsText}" Style="{StaticResource PrimaryButton}" Margin="0,0,12,8"
+                            Command="{Binding Batch.UpdateProgramsCommand}" Visibility="{Binding Batch.ShowPrograms, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                    <Button Content="Check again" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8" Command="{Binding CheckAgainCommand}" />
+                </WrapPanel>
 
                 <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramGroup}" Focusable="False" />
             </StackPanel>

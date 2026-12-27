@@ -14,6 +14,16 @@ Licensed under the SIL Open Font License, Version 1.1. The full licence is in [a
 Lets the app ask winget questions. Copyright (c) Microsoft Corporation. Licensed under the MIT License.
 https://github.com/microsoft/winget-cli
 
+## System.Management
+
+Copyright (c) .NET Foundation and Contributors. Licensed under the MIT License.
+https://github.com/dotnet/runtime
+
+## System.Security.Cryptography.ProtectedData
+
+Copyright (c) .NET Foundation and Contributors. Licensed under the MIT License.
+https://github.com/dotnet/runtime
+
 ## CommunityToolkit.Mvvm
 
 Copyright (c) .NET Foundation and Contributors. Licensed under the MIT License.

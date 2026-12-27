@@ -1,5 +1,7 @@
 using AMUpdate.Core.Logging;
+using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Programs;
+using AMUpdate.Tests.OwnList;
 using AMUpdate.Tests.Support;
 
 namespace AMUpdate.Tests.Programs;
@@ -8,6 +10,8 @@ public class ProgramCheckerTests
 {
     private readonly MemoryLog _log = new();
 
+    private AppList _list = AppList.Empty;
+
     private static InstalledProgram Program(string name, string? version = "1.0", string? key = null) =>
         new(name, "Maker", version) { Keys = [key ?? name] };
 
@@ -15,7 +19,7 @@ public class ProgramCheckerTests
         new($"Maker.{name}", name, installed, latest, hasUpdate) { ProductCodes = codes };
 
     private Task<CheckResult> Check(IReadOnlyList<InstalledProgram> programs, IReadOnlyList<WingetProgram>? winget) =>
-        new ProgramChecker([new Programs(programs)], new Winget(winget), OwnUpdaters.BuiltIn(), _log).CheckAsync();
+        new ProgramChecker([new Programs(programs)], new Winget(winget), new List(_list), OwnUpdaters.BuiltIn(), _log).CheckAsync();
 
     private async Task<CheckedProgram> CheckOne(InstalledProgram program, params WingetProgram[] winget) =>
         Assert.Single((await Check([program], winget)).Programs);
@@ -98,6 +102,55 @@ public class ProgramCheckerTests
         Assert.Equal(2, item.Program.Keys.Count);
     }
 
+    [Theory]
+    [InlineData("WinRAR", "WinRAR 7.13 (64-bit)")]
+    [InlineData("Notepad++", "Notepad++ (64-bit x64)")]
+    [InlineData("OneDrive", "Microsoft OneDrive")]
+    [InlineData("Microsoft Edge", "Microsoft Edge")]
+    public async Task A_helper_package_is_not_a_second_program(string package, string program)
+    {
+        var result = await Check(
+            [Program(program, "7.13"), Program(package, "1.0.0.0", "Helper_abc123") with { Source = ProgramSource.Package }],
+            [Known(program, "7.13", "7.20", true, program)]);
+
+        var item = Assert.Single(result.Programs);
+        Assert.Equal((program, ProgramStatus.UpdateAvailable), (item.Program.Name, item.Status));
+    }
+
+    [Fact]
+    public async Task A_package_is_kept_when_the_program_it_would_belong_to_is_a_different_one()
+    {
+        var result = await Check(
+            [Program("Microsoft Edge WebView2 Runtime"), Program("Microsoft Edge", "2.0", "Edge_abc123") with { Source = ProgramSource.Package }], []);
+
+        Assert.Equal(2, result.Programs.Count);
+    }
+
+    [Fact]
+    public async Task A_package_winget_knows_is_a_program_in_its_own_right()
+    {
+        var result = await Check(
+            [Program("PowerShell 7"), Program("PowerShell", "7.5", "PowerShell_abc123") with { Source = ProgramSource.Package }],
+            [Known("PowerShell", "7.5", "7.6", true) with { PackageFamilyNames = ["PowerShell_abc123"] }]);
+
+        Assert.Equal(2, result.Programs.Count);
+    }
+
+    [Theory]
+    [InlineData("Microsoft Visual C++ 2013 Redistributable (x64) - 12.0.30501", ProgramSource.Installer, "12.0.30501.0")]
+    [InlineData("Mozilla Maintenance Service", ProgramSource.Installer, "159.0")]
+    [InlineData("WinAppRuntime.Main.1.2-p1", ProgramSource.Package, "2000.609.1413.0")]
+    [InlineData("Dev Home", ProgramSource.Package, "0.0.0.0")]
+    public async Task Parts_of_other_programs_are_kept_apart(string name, ProgramSource source, string version) =>
+        Assert.Equal(ProgramStatus.Part, (await CheckOne(Program(name, version) with { Source = source })).Status);
+
+    [Fact]
+    public async Task A_part_with_a_known_update_is_still_an_update()
+    {
+        const string Name = "Microsoft Visual C++ 2013 Redistributable (x64)";
+        Assert.Equal(ProgramStatus.UpdateAvailable, (await CheckOne(Program(Name), Known(Name, "1.0", "2.0", true, Name))).Status);
+    }
+
     [Fact]
     public async Task Updates_come_first_and_every_program_is_in_the_log()
     {
@@ -117,5 +170,37 @@ public class ProgramCheckerTests
     private sealed class Winget(IReadOnlyList<WingetProgram>? answer) : IWingetCatalogue
     {
         public Task<IReadOnlyList<WingetProgram>?> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(answer);
+    }
+
+    [Theory]
+    [InlineData("146.0", ProgramStatus.UpdateAvailable)]
+    [InlineData("146.0.1", ProgramStatus.UpToDate)]
+    [InlineData("147.0", ProgramStatus.UpToDate)]
+    [InlineData(null, ProgramStatus.VersionUnknown)]
+    [InlineData("146.0-mine", ProgramStatus.CouldNotCheck)]
+    public async Task Our_own_list_answers_when_winget_does_not(string? installed, ProgramStatus expected)
+    {
+        _list = new AppList(DateTimeOffset.UtcNow, [OwnListTests.Firefox]);
+        var program = Assert.Single((await Check([new InstalledProgram("Mozilla Firefox (x64 en-GB)", "Mozilla", installed)], [])).Programs);
+
+        Assert.Equal(expected, program.Status);
+        Assert.Equal(expected == ProgramStatus.CouldNotCheck, program.Entry is null);
+        Assert.Equal(expected == ProgramStatus.UpdateAvailable ? "146.0.1" : null, program.InstallVersion);
+    }
+
+    [Fact]
+    public async Task Wingets_answer_comes_before_our_own_list()
+    {
+        _list = new AppList(DateTimeOffset.UtcNow, [OwnListTests.Firefox]);
+        var winget = new WingetProgram("Mozilla.Firefox.en-GB", "Mozilla Firefox (x64 en-GB)", "146.0", "146.0.2", true) { InstallVersion = "146.0.2", ProductCodes = ["firefox"] };
+        var program = Assert.Single((await Check([new InstalledProgram("Mozilla Firefox (x64 en-GB)", "Mozilla", "146.0") { Keys = ["firefox"] }], [winget])).Programs);
+
+        Assert.Equal("146.0.2", program.LatestVersion);
+        Assert.Null(program.Entry);
+    }
+
+    private sealed class List(AppList list) : IAppListSource
+    {
+        public Task<AppList> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(list);
     }
 }

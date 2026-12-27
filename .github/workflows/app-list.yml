@@ -1,0 +1,49 @@
+name: App list
+
+# Once a day, looks up the newest version of every program in data/app-list-rules.json, checks its installer, and
+# publishes the signed list to the app-list branch, where the app downloads it. See docs/releasing.md.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  push:
+    branches: [main]
+    paths: [data/app-list-rules.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: app-list
+
+jobs:
+  make:
+    name: Make and publish the list
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Make the list
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          APP_LIST_KEY: ${{ secrets.APP_LIST_KEY }}
+        run: dotnet run --project tools/AMUpdate.AppList -c Release -- data/app-list-rules.json app-list.json
+
+      # The branch only ever has one commit with one file in it, so it doesn't grow by a commit a day.
+      - name: Publish it
+        shell: bash
+        run: |
+          if [ ! -f app-list.json ]; then
+            echo "Nothing to publish."
+            exit 0
+          fi
+          git config user.name "Afzal Mussa"
+          git config user.email "110740009+afzalmussa@users.noreply.github.com"
+          git checkout --orphan app-list
+          git rm -rfq --cached .
+          git add -f app-list.json
+          git commit -qm "List made $(date -u +%Y-%m-%d)"
+          git push --force origin app-list

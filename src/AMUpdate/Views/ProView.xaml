@@ -1,0 +1,129 @@
+<UserControl x:Class="AMUpdate.Views.ProView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:AMUpdate.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ProViewModel}">
+
+    <UserControl.Resources>
+        <!-- Shown instead of an empty list. -->
+        <Style x:Key="EmptyText" TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="32,28" Focusable="False">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="860" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Without Pro -->
+            <StackPanel Visibility="{Binding IsFree, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding FreeHeading}" Style="{StaticResource HeadingText}" />
+                <TextBlock Text="{Binding FreeIntro}" Style="{StaticResource BodyText}" Margin="0,10,0,16" />
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="24,16">
+                    <ItemsControl ItemsSource="{Binding FreeList}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,6">
+                                    <Path DockPanel.Dock="Left" Data="M 2,9 L 7,14 L 15,4" Stroke="{StaticResource DarkBrush}" StrokeThickness="3" Margin="0,3,14,0"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Top" />
+                                    <TextBlock Text="{Binding}" Style="{StaticResource BodyText}" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <WrapPanel>
+                    <Button Content="Get AM Update Pro" Style="{StaticResource PrimaryButton}" Margin="0,0,12,8" Command="{Binding GetProCommand}"
+                            Visibility="{Binding CanBuy, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Enter licence key" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8" Command="{Binding EnterLicenceKeyCommand}" />
+                </WrapPanel>
+            </StackPanel>
+
+            <!-- With Pro -->
+            <StackPanel Visibility="{Binding IsPro, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="AM Update Pro" Style="{StaticResource HeadingText}" Margin="0,0,0,16" />
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="24,16">
+                    <StackPanel>
+                        <TextBlock Text="{Binding EverythingHeading}" Style="{StaticResource SubheadingText}" />
+                        <TextBlock Text="{Binding EverythingIntro}" Style="{StaticResource BodyText}" Margin="0,6,0,12" />
+                        <Button Content="{Binding Batch.EverythingText}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                Command="{Binding Batch.UpdateEverythingCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="24,16">
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Top" Margin="24,2,0,0"
+                                  AutomationProperties.Name="{Binding WeeklySwitch}" IsChecked="{Binding IsWeeklyOn, Mode=OneWay}" Command="{Binding ToggleWeeklyCommand}" />
+                        <StackPanel>
+                            <TextBlock Text="{Binding WeeklyHeading}" Style="{StaticResource SubheadingText}" />
+                            <TextBlock Text="{Binding WeeklyIntro}" Style="{StaticResource BodyText}" Margin="0,6,0,8" />
+                            <TextBlock Text="{Binding WeeklyStatus}" Style="{StaticResource BodyText}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="24,16">
+                    <StackPanel>
+                        <TextBlock Text="{Binding SkipHeading}" Style="{StaticResource SubheadingText}" />
+                        <TextBlock Text="{Binding SkipEmpty}" Style="{StaticResource EmptyText}"
+                                   Visibility="{Binding HasSkipped, Converter={StaticResource Not}}" />
+                        <ItemsControl ItemsSource="{Binding Skipped}" Focusable="False" Margin="0,8,0,0" Visibility="{Binding HasSkipped, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:SkippedViewModel}">
+                                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="{Binding RemoveText}" AutomationProperties.Name="{Binding RemoveName}"
+                                                    Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0" Command="{Binding RemoveCommand}" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource BodyText}" />
+                                                <CheckBox Style="{StaticResource ChoiceCheckBox}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                          AutomationProperties.Name="{Binding EveryName}" IsChecked="{Binding EveryVersion}">
+                                                    <TextBlock Text="{Binding EveryText}" Style="{StaticResource BodyText}" />
+                                                </CheckBox>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16" Padding="24,16">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="{Binding PrintText}" Style="{StaticResource SecondaryButton}" Margin="16,0,0,0" VerticalAlignment="Top"
+                                    Command="{Binding PrintCommand}" Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding HistoryHeading}" Style="{StaticResource SubheadingText}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding HistoryEmpty}" Style="{StaticResource EmptyText}"
+                                   Visibility="{Binding HasHistory, Converter={StaticResource Not}}" />
+                        <ItemsControl ItemsSource="{Binding History}" Focusable="False" Margin="0,12,0,0" Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:HistoryRowViewModel}">
+                                    <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource BodyText}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Versions}" Style="{StaticResource BodyText}" Visibility="{Binding HasVersions, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock Text="{Binding Result}" Style="{StaticResource BodyText}" />
+                                            <TextBlock Text="{Binding When}" Style="{StaticResource MutedText}" FontSize="14" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding MoreText}" Style="{StaticResource EmptyText}" Visibility="{Binding HasMore, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

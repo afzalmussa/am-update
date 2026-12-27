@@ -69,5 +69,12 @@ public class AppOptionsTests
         Assert.False(options.DryRun);
         Assert.Equal(["--dry"], options.UnknownArguments);
     }
-}
 
+    [Fact]
+    public void The_weekly_check_has_its_own_flag()
+    {
+        Assert.True(AppOptions.Parse([AppOptions.WeeklyCheckFlag]).WeeklyCheck);
+        Assert.False(AppOptions.Parse([]).WeeklyCheck);
+        Assert.True(AppOptions.Parse(["--dry-run", "--weekly-check"]) is { DryRun: true, WeeklyCheck: true, UnknownArguments.Count: 0 });
+    }
+}

@@ -57,6 +57,7 @@ public sealed partial class InstalledProgramReader(IRegistryReader registry, IAp
             Version = existing.Version ?? program.Version,
             Publisher = existing.Publisher ?? program.Publisher,
             Website = existing.Website ?? program.Website,
+            MainFile = existing.MainFile ?? program.MainFile,
             Keys = [.. existing.Keys, .. program.Keys],
         };
     }
@@ -83,6 +84,8 @@ public sealed partial class InstalledProgramReader(IRegistryReader registry, IAp
         {
             Keys = [subKey],
             Website = WebsiteValues.Select(v => WebAddress.Clean(Text(v))).FirstOrDefault(a => a is not null),
+            MainFile = MainFile(Text("DisplayIcon")),
+            Is32Bit = use32Bit,
             IsDriver = DriverName().IsMatch(name) && !SoftwareDriverName().IsMatch(name),
         };
 
@@ -91,6 +94,23 @@ public sealed partial class InstalledProgramReader(IRegistryReader registry, IAp
             var text = (registry.GetValue(root, key, value, use32Bit) as string)?.Trim();
             return string.IsNullOrEmpty(text) ? null : text;
         }
+    }
+
+    /// <summary>
+    /// Windows' list has the file a program's icon comes from, such as "C:\Program Files\App\app.exe",0, which is
+    /// nearly always the program itself.
+    /// </summary>
+    internal static string? MainFile(string? icon)
+    {
+        var path = icon ?? "";
+        var comma = path.LastIndexOf(',');
+        if (comma > 0 && int.TryParse(path[(comma + 1)..], out _))
+        {
+            path = path[..comma];
+        }
+
+        path = Environment.ExpandEnvironmentVariables(path.Trim().Trim('"'));
+        return path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? path : null;
     }
 
     [GeneratedRegex(@"\(KB\d{6,}\)|^(?:Security )?Update for |^Hotfix for ", RegexOptions.IgnoreCase)]

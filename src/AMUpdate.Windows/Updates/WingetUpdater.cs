@@ -1,0 +1,156 @@
+using System.Runtime.InteropServices;
+using AMUpdate.Core.Logging;
+using AMUpdate.Core.Programs;
+using AMUpdate.Core.Updates;
+using AMUpdate.Windows.Programs;
+using Microsoft.Management.Deployment;
+
+namespace AMUpdate.Windows.Updates;
+
+/// <summary>
+/// Updates a program with winget. winget downloads the installer from its maker, checks it's exactly the file
+/// its catalogue describes, and only then opens it. This app runs without administrator permission, so an
+/// installer that needs it makes Windows ask the person.
+/// </summary>
+public sealed class WingetUpdater(IAppLog log) : IProgramUpdater
+{
+    public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Prepare(program), cancellationToken);
+
+    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default)
+    {
+        var name = offer.Program.Program.Name;
+        log.Info($"Updating {name} from {offer.Program.Program.Version ?? "an unknown version"} to {offer.Version} with winget ({offer.Program.WingetId}).");
+        try
+        {
+            var result = await Task.Run(() => RunAsync(offer, progress, cancellationToken), cancellationToken).ConfigureAwait(false);
+            log.Info($"{name}: {result.Outcome}{(result.Code is { } code ? $", code 0x{unchecked((uint)code):X8} ({unchecked((uint)code)})" : "")}.");
+            return result;
+        }
+        catch (OperationCanceledException)
+        {
+            log.Info($"{name}: stopped by the person before it was installed.");
+            return new UpdateResult(UpdateOutcome.Cancelled);
+        }
+        catch (Exception ex) when (WingetSession.IsProblem(ex))
+        {
+            log.Error($"winget couldn't update {name}.", ex);
+            return new UpdateResult(UpdateOutcome.Failed, ex.HResult);
+        }
+    }
+
+    private UpdateOffer? Prepare(CheckedProgram program)
+    {
+        try
+        {
+            using var session = WingetSession.Open(log);
+            if (session is null || Find(session, program) is not { IsUpdateAvailable: true } package || package.DefaultInstallVersion is not { } version)
+            {
+                log.Warning($"winget no longer has an update for {program.Program.Name}.");
+                return null;
+            }
+
+            var details = version.GetCatalogPackageMetadata();
+            var terms = WingetSession.InOrder(details.Agreements).Select(a => a.Url).Append(details.LicenseUrl).Select(WebAddress.Clean).FirstOrDefault(a => a is not null);
+            return new UpdateOffer(program, version.Version, terms);
+        }
+        catch (Exception ex) when (WingetSession.IsProblem(ex))
+        {
+            log.Error($"winget couldn't look up the update for {program.Program.Name}.", ex);
+            return null;
+        }
+    }
+
+    private async Task<UpdateResult> RunAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken)
+    {
+        using var session = WingetSession.Open(log);
+        if (session is null || Find(session, offer.Program) is not { } package)
+        {
+            return new UpdateResult(UpdateOutcome.NotAvailable);
+        }
+
+        // Exactly the version the person was shown, even if a newer one appeared since.
+        var version = WingetSession.InOrder(package.AvailableVersions).FirstOrDefault(v => v.Version == offer.Version);
+        if (version is null)
+        {
+            return new UpdateResult(UpdateOutcome.NotAvailable);
+        }
+
+        var options = WingetFactory.CreateInstallOptions();
+        options.PackageVersionId = version;
+        options.PackageInstallMode = PackageInstallMode.Silent;
+        // The person was told that installing means agreeing to the maker's terms, with a link to them.
+        options.AcceptPackageAgreements = true;
+
+        var operation = session.Manager.UpgradePackageAsync(package, options);
+        var installing = false;
+        operation.Progress = (_, step) =>
+        {
+            installing |= step.State is PackageInstallProgressState.Installing or PackageInstallProgressState.PostInstall;
+            progress.Report(Describe(step));
+        };
+        await using var stop = cancellationToken.Register(() =>
+        {
+            // Stopping an installer half way through can leave a program broken, so only a download is stopped.
+            if (!installing)
+            {
+                operation.Cancel();
+            }
+        });
+
+        var answer = await operation;
+        log.Info($"winget said {answer.Status}, 0x{unchecked((uint)(answer.ExtendedErrorCode?.HResult ?? 0)):X8}, installer code {answer.InstallerErrorCode}, restart {(answer.RebootRequired ? "needed" : "not needed")}.");
+        return Meaning(answer);
+    }
+
+    private static UpdateResult Meaning(InstallResult answer)
+    {
+        if (answer.Status == InstallResultStatus.Ok)
+        {
+            return new UpdateResult(answer.RebootRequired ? UpdateOutcome.UpdatedNeedsRestart : UpdateOutcome.Updated);
+        }
+
+        var code = answer.ExtendedErrorCode?.HResult ?? 0;
+        var outcome = answer.Status switch
+        {
+            InstallResultStatus.BlockedByPolicy => UpdateOutcome.NotAllowed,
+            InstallResultStatus.NoApplicableInstallers => UpdateOutcome.NotAvailable,
+            InstallResultStatus.NoApplicableUpgrade => UpdateOutcome.AlreadyUpToDate,
+            _ => code == 0 ? UpdateOutcome.Failed : InstallCodes.FromWinget(code),
+        };
+
+        if (outcome != UpdateOutcome.Failed)
+        {
+            return new UpdateResult(outcome, code);
+        }
+
+        return answer.InstallerErrorCode == 0
+            ? new UpdateResult(UpdateOutcome.Failed, code)
+            : new UpdateResult(InstallCodes.FromInstaller(answer.InstallerErrorCode), unchecked((int)answer.InstallerErrorCode));
+    }
+
+    private static UpdateProgress Describe(InstallProgress step) => step.State switch
+    {
+        PackageInstallProgressState.Downloading => new UpdateProgress(
+            UpdateStage.Downloading,
+            step.BytesRequired > 0 ? (int)Math.Clamp(step.BytesDownloaded * 100.0 / step.BytesRequired, 0, 100) : null),
+        PackageInstallProgressState.Installing or PackageInstallProgressState.PostInstall or PackageInstallProgressState.Finished => new UpdateProgress(UpdateStage.Installing),
+        _ => new UpdateProgress(UpdateStage.Waiting),
+    };
+
+    /// <summary>
+    /// The same copy the person clicked. Someone can have two versions of a program installed, and winget lists
+    /// each one separately under the same id.
+    /// </summary>
+    private CatalogPackage? Find(WingetSession session, CheckedProgram program)
+    {
+        if (program.WingetId is null)
+        {
+            return null;
+        }
+
+        var packages = session.Find(program.WingetId, PackageFieldMatchOption.EqualsCaseInsensitive, log).Select(m => m.CatalogPackage).Where(p => p.InstalledVersion is not null).ToList();
+        return packages.FirstOrDefault(p => p.InstalledVersion.ProductCodes.Concat(p.InstalledVersion.PackageFamilyNames).Any(c => program.Program.Keys.Contains(c, StringComparer.OrdinalIgnoreCase)))
+            ?? (packages.Count == 1 ? packages[0] : null);
+    }
+}

@@ -7,12 +7,16 @@
   // nameStarts: how the program's name begins.
   // publishers: the maker's name, exactly as Windows lists it.
   // A program needs to match only one of these.
+  //
+  // parts: how the names of things that aren't programs in their own right begin. They came with another program
+  // or with Windows. If winget knows a newer version of one, it's still listed as an update.
   "updaters": [
     { "updater": "Steam", "keyStarts": ["Steam App "] },
     { "updater": "Ubisoft Connect", "keyStarts": ["Uplay Install "] },
     { "updater": "the EA app", "publishers": ["Electronic Arts", "Electronic Arts, Inc."] },
     { "updater": "Battle.net", "publishers": ["Blizzard Entertainment"] },
     { "updater": "GOG Galaxy", "publishers": ["GOG.com"] },
+    { "updater": "its own launcher", "nameStarts": ["FINAL FANTASY XIV", "MTG Arena", "Magic: The Gathering Arena"] },
     { "updater": "Riot Client", "publishers": ["Riot Games, Inc", "Riot Games, Inc."] },
     {
       "updater": "Microsoft 365",
@@ -26,5 +30,10 @@
         "Adobe Media Encoder", "Adobe Photoshop", "Adobe Premiere", "Adobe XD"
       ]
     }
+  ],
+  "parts": [
+    "Microsoft Visual C++ ", "Microsoft Visual Studio Installer", "vs_", "Microsoft Windows Application Compatibility",
+    "Mozilla Maintenance Service", "PlayStation(R) PC SDK Runtime", "Rockstar Games SDK",
+    "WinAppRuntime.", "Windows App Runtime", "Windows SDK AddOn", "Xbox Service"
   ]
 }

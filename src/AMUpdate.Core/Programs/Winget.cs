@@ -6,6 +6,9 @@ namespace AMUpdate.Core.Programs;
 /// <param name="HasUpdate">winget's own answer to whether the installed version is older than the newest one.</param>
 public sealed record WingetProgram(string Id, string InstalledName, string? InstalledVersion, string? LatestVersion, bool HasUpdate)
 {
+    /// <summary>The version winget can install over the copy on this PC, or null if it can't. Not always the newest one.</summary>
+    public string? InstallVersion { get; init; }
+
     /// <summary>The program's entries in Windows' list of installed programs.</summary>
     public IReadOnlyList<string> ProductCodes { get; init; } = [];
 
