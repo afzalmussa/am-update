@@ -3,10 +3,13 @@ using System.Windows.Threading;
 using AMUpdate.Core.Configuration;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Programs;
+using AMUpdate.Core.Updates;
+using AMUpdate.Services;
 using AMUpdate.ViewModels;
 using AMUpdate.Views;
 using AMUpdate.Windows.Platform;
 using AMUpdate.Windows.Programs;
+using AMUpdate.Windows.Updates;
 
 namespace AMUpdate;
 
@@ -51,17 +54,31 @@ public partial class App : Application
             _log.Warning($"Ignored unrecognised command-line arguments: {string.Join(' ', options.UnknownArguments)}");
         }
 
-        // Everything here only reads. This version doesn't install or change anything.
+        // Checking only reads. A program is only updated after the person clicks Update and then says yes.
+        var dialogs = new DialogService();
+        IProgramUpdater updater = new WingetUpdater(_log);
+        if (options.DryRun)
+        {
+            updater = new DryRunUpdater(updater, _log);
+        }
+
         var shell = new WindowsShell(_log);
         var checker = new ProgramChecker(
             [new InstalledProgramReader(new WindowsRegistryReader(), _log), new StoreAppReader(_log)],
             new WingetCatalogue(_log),
             OwnUpdaters.BuiltIn(),
             _log);
-        var programs = new ProgramsViewModel(checker, shell, _log);
+        var programs = new ProgramsViewModel(checker, updater, dialogs, shell, _log);
 
         var window = new MainWindow { DataContext = new MainViewModel(_log, shell, options, programs) };
         MainWindow = window;
+        window.Closing += (_, args) =>
+        {
+            if (programs.IsUpdating && !dialogs.Confirm(UpdateText.CloseHeading, UpdateText.Close, UpdateText.CloseYes, UpdateText.CloseNo))
+            {
+                args.Cancel = true;
+            }
+        };
         window.ContentRendered += async (_, _) => await programs.LoadAsync();
         window.Show();
     }
@@ -85,7 +102,7 @@ public partial class App : Application
         MessageWindow.Show(
             MainWindow is { IsVisible: true } ? MainWindow : null,
             "Something went wrong",
-            "AM Update ran into a problem it didn't expect. Nothing on this PC was changed. " +
+            "AM Update ran into a problem it didn't expect. If a program was being updated, click Check again to see whether it finished. " +
             "The details have been saved in the log, which you can open with \"View log\" at the bottom of the window.");
     }
 

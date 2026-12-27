@@ -31,7 +31,7 @@
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding ProductName}" FontFamily="{StaticResource HeadingFont}"
                                FontWeight="Bold" FontSize="24" Foreground="{StaticResource OnDarkTextBrush}" />
-                    <TextBlock Text="See which programs on this PC have a newer version" FontSize="15"
+                    <TextBlock Text="See which programs on this PC have a newer version, and update them" FontSize="15"
                                Foreground="{StaticResource OnDarkMutedTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </StackPanel>

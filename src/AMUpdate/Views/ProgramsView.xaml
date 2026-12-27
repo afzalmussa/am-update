@@ -11,6 +11,14 @@
         <DataTemplate x:Key="ProgramRow" DataType="{x:Type vm:ProgramViewModel}">
             <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,10">
                 <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Update" AutomationProperties.Name="{Binding UpdateName}"
+                            Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Command="{Binding UpdateCommand}" IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Not}}"
+                            Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVisibility}}" />
+                    <Button DockPanel.Dock="Right" Content="Stop" AutomationProperties.Name="{Binding StopName}"
+                            Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Command="{Binding StopCommand}"
+                            Visibility="{Binding CanStop, Converter={StaticResource BoolToVisibility}}" />
                     <Button DockPanel.Dock="Right" Content="{Binding WebsiteText}" AutomationProperties.Name="{Binding WebsiteName}"
                             Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="16,0,0,0"
                             Command="{Binding OpenWebsiteCommand}"
@@ -20,6 +28,13 @@
                         <TextBlock Text="{Binding Detail}" Style="{StaticResource BodyText}" />
                         <TextBlock Text="{Binding Publisher}" Style="{StaticResource MutedText}" FontSize="14"
                                    Visibility="{Binding HasPublisher, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding ProgressText}" Style="{StaticResource BodyText}" FontWeight="SemiBold" Margin="0,6,0,0"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Visibility="{Binding HasProgress, Converter={StaticResource BoolToVisibility}}" />
+                        <ProgressBar Style="{StaticResource AppProgressBar}" Margin="0,6,0,4" Width="320" HorizontalAlignment="Left"
+                                     IsIndeterminate="{Binding IsPercentKnown, Converter={StaticResource Not}}" Value="{Binding Percent, Mode=OneWay}"
+                                     AutomationProperties.Name="{Binding ProgressText}"
+                                     Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </DockPanel>
             </Border>

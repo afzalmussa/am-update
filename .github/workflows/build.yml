@@ -74,6 +74,14 @@ jobs:
           if (dir C:\trial -Force | where Name -ne AMUpdate.exe) { throw "The app left a file behind." }
           if (-not (Select-String -Path "$logs\*.log" -Pattern 'recognised [1-9]' -Quiet)) { throw "winget didn't answer." }
 
+      # Updates one program that's already on the build machine, to show that installing through winget works.
+      - name: Update a program for real
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          AMUPDATE_REAL_UPDATE: JRSoftware.InnoSetup,Kitware.CMake,GitHub.cli,Amazon.SAM-CLI
+        run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests" --logger "console;verbosity=detailed"
+
   core-on-linux:
     # Proves AMUpdate.Core stays free of Windows-only code.
     name: Core tests on Linux

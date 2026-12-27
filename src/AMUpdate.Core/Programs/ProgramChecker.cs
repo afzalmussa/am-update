@@ -26,6 +26,9 @@ public sealed record CheckedProgram(InstalledProgram Program, ProgramStatus Stat
 {
     public string? LatestVersion { get; init; }
 
+    /// <summary>The version AM Update can install, or null if it can only say that a newer one exists.</summary>
+    public string? InstallVersion { get; init; }
+
     /// <summary>What updates it, when the status is <see cref="ProgramStatus.UpdatesItself"/>.</summary>
     public string? Updater { get; init; }
 
@@ -58,7 +61,7 @@ public sealed class ProgramChecker(IReadOnlyList<IInstalledPrograms> sources, IW
 
         foreach (var item in result.Programs)
         {
-            log.Info($"{item.Status}: {item.Program.Name}, installed {item.Program.Version ?? "unknown"}, latest {item.LatestVersion ?? "unknown"}, " +
+            log.Info($"{item.Status}: {item.Program.Name}, installed {item.Program.Version ?? "unknown"}, latest {item.LatestVersion ?? "unknown"}, can install {item.InstallVersion ?? "none"}, " +
                      $"winget id {item.WingetId ?? "none"}{(item.Updater is null ? "" : $", updated by {item.Updater}")}, " +
                      $"{item.Program.Source}, listed by Windows as {string.Join(" and ", item.Program.Keys)}.");
         }
@@ -148,7 +151,12 @@ public sealed class ProgramChecker(IReadOnlyList<IInstalledPrograms> sources, IW
             { HasUpdate: true } => ProgramStatus.UpdateAvailable,
             _ => ProgramStatus.UpToDate,
         };
-        return new CheckedProgram(program, status) { LatestVersion = match.LatestVersion, WingetId = match.Id };
+        return new CheckedProgram(program, status)
+        {
+            LatestVersion = match.LatestVersion,
+            InstallVersion = status == ProgramStatus.UpdateAvailable ? match.InstallVersion : null,
+            WingetId = match.Id,
+        };
     }
 
     /// <summary>

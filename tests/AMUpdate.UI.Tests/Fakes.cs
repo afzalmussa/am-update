@@ -1,6 +1,8 @@
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Platform;
 using AMUpdate.Core.Programs;
+using AMUpdate.Core.Updates;
+using AMUpdate.Services;
 
 namespace AMUpdate.UI.Tests;
 
@@ -52,12 +54,70 @@ internal sealed class FakeChecker : IProgramChecker
     }
 }
 
+internal sealed class FakeUpdater : IProgramUpdater
+{
+    public List<string> Updated { get; } = [];
+
+    public UpdateResult Result { get; set; } = new(UpdateOutcome.Updated);
+
+    /// <summary>False when the update has gone by the time the person clicks.</summary>
+    public bool IsThere { get; set; } = true;
+
+    /// <summary>Holds the download open, so a test can look at the screen while it runs.</summary>
+    public TaskCompletionSource? Gate { get; set; }
+
+    public UpdateProgress Step { get; set; } = new(UpdateStage.Downloading, 40);
+
+    public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) =>
+        Task.FromResult(IsThere ? new UpdateOffer(program, program.InstallVersion!, "https://www.example.com/terms") : null);
+
+    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default)
+    {
+        Updated.Add(offer.Program.Program.Name);
+        progress.Report(Step);
+        if (Gate is not null)
+        {
+            try
+            {
+                await Gate.Task.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return new UpdateResult(UpdateOutcome.Cancelled);
+            }
+        }
+
+        return Result;
+    }
+}
+
+internal sealed class FakeDialogs : IDialogService
+{
+    public bool Answer { get; set; } = true;
+
+    public List<string> Asked { get; } = [];
+
+    public List<string> Messages { get; } = [];
+
+    public DialogLink? Link { get; private set; }
+
+    public void ShowMessage(string title, string message) => Messages.Add(title);
+
+    public bool Confirm(string heading, string body, string yesText, string noText, DialogLink? link = null)
+    {
+        Asked.Add($"{heading}\n{body}");
+        Link = link;
+        return Answer;
+    }
+}
+
 internal static class Samples
 {
     public static IReadOnlyList<CheckedProgram> Programs { get; } =
     [
         Item("7-Zip 24.08 (x64)", "Igor Pavlov", "24.08", ProgramStatus.UpdateAvailable, "25.01"),
         Item("VLC media player", "VideoLAN", "3.0.20", ProgramStatus.UpdateAvailable, "3.0.21"),
+        Item("PowerShell 7-x64", "Microsoft Corporation", "7.6.11.0", ProgramStatus.UpdateAvailable, "7.7.1.0", "https://github.com/PowerShell/PowerShell"),
         Item("Label Maker", "Small Tools Ltd", null, ProgramStatus.VersionUnknown, "5.1", "https://www.example.com/label-maker"),
         Item("Realtek High Definition Audio Driver", "Realtek Semiconductor Corp.", "6.0.9549.1", ProgramStatus.CouldNotCheck, driver: true),
         Item("Village Accounts 2019", "Village Software", "19.2", ProgramStatus.CouldNotCheck, website: "https://www.example.org/"),
@@ -69,5 +129,10 @@ internal static class Samples
 
     private static CheckedProgram Item(string name, string publisher, string? version, ProgramStatus status, string? latest = null,
         string? website = null, string? updater = null, bool driver = false) =>
-        new(new InstalledProgram(name, publisher, version) { Website = website, IsDriver = driver }, status) { LatestVersion = latest, Updater = updater };
+        new(new InstalledProgram(name, publisher, version) { Website = website, IsDriver = driver }, status)
+        {
+            LatestVersion = latest,
+            InstallVersion = status == ProgramStatus.UpdateAvailable && website is null ? latest : null,
+            Updater = updater,
+        };
 }

@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AMUpdate.Core.Configuration;
+using AMUpdate.Core.Updates;
 using AMUpdate.ViewModels;
 using AMUpdate.Views;
 
@@ -21,7 +22,7 @@ public class WindowSmokeTests
     {
         await WpfHost.RunAsync(async () =>
         {
-            var programs = new ProgramsViewModel(new FakeChecker(), new FakeShell(), new MemoryLog());
+            var programs = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog());
             await programs.LoadAsync();
             var content = Show(new MainWindow { DataContext = new MainViewModel(new MemoryLog(), new FakeShell(), AppOptions.Default, programs) }, width, height);
 
@@ -40,7 +41,7 @@ public class WindowSmokeTests
         await WpfHost.RunAsync(async () =>
         {
             var checker = new FakeChecker { Gate = new TaskCompletionSource() };
-            var programs = new ProgramsViewModel(checker, new FakeShell(), new MemoryLog());
+            var programs = new ProgramsViewModel(checker, new FakeUpdater(), new FakeDialogs(), new FakeShell(), new MemoryLog());
             var loading = programs.LoadAsync();
             var content = Show(new MainWindow { DataContext = new MainViewModel(new MemoryLog(), new FakeShell(), new AppOptions(true, []), programs) }, 1040, 760);
 
@@ -51,6 +52,37 @@ public class WindowSmokeTests
             await loading;
         });
     }
+
+    [Fact]
+    public async Task Main_window_shows_an_update_running()
+    {
+        await WpfHost.RunAsync(async () =>
+        {
+            var updater = new FakeUpdater { Gate = new TaskCompletionSource() };
+            var programs = new ProgramsViewModel(new FakeChecker(), updater, new FakeDialogs(), new FakeShell(), new MemoryLog());
+            await programs.LoadAsync();
+            var updating = programs.Groups[0].Programs[1].UpdateCommand.ExecuteAsync(null);
+            await Task.Delay(50);
+            var content = Show(new MainWindow { DataContext = new MainViewModel(new MemoryLog(), new FakeShell(), AppOptions.Default, programs) }, 1040, 760);
+
+            Assert.Contains(FindAll<TextBlock>(content), t => t.Text == "Downloading, 40% done." && t.ActualHeight > 0);
+            Assert.Contains(FindAll<Button>(content), b => b.Content is "Stop" && b.ActualHeight > 0);
+            Assert.All(FindAll<Button>(content).Where(b => b.Content is "Update"), b => Assert.False(b.IsEnabled));
+            SavePicture(content, "updating", 1040, 760);
+            updater.Gate.SetResult();
+            await updating;
+        });
+    }
+
+    [Fact]
+    public void Question_window_loads() =>
+        WpfHost.Run(() =>
+        {
+            var offer = new UpdateOffer(Samples.Programs[1], "3.0.21");
+            var content = Show(new ChoiceWindow(new Choice(UpdateText.ConfirmHeading(offer), UpdateText.ConfirmBody(offer), UpdateText.No, UpdateText.Yes, UpdateText.ReadTerms, () => { })), 580, 480);
+            Assert.Equal(3, FindAll<Button>(content).Count(b => b.ActualHeight > 0));
+            SavePicture(content, "question", 580, 480);
+        });
 
     [Fact]
     public void Message_window_loads() =>

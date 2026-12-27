@@ -24,7 +24,7 @@ public static class ProgramsText
 
     public static string Explanation(ProgramStatus status) => status switch
     {
-        ProgramStatus.UpdateAvailable => "There's a newer version of each of these. This version of AM Update only shows them. It doesn't install updates yet.",
+        ProgramStatus.UpdateAvailable => "There's a newer version of each of these. Click Update to see what will be installed. Nothing changes until you say yes.",
         ProgramStatus.VersionUnknown => "These programs don't tell Windows which version they are. Compare the latest version with the one shown inside the program, often under Help, then About.",
         ProgramStatus.CouldNotCheck => "AM Update couldn't find the latest version of these. If there's a link, it goes to the website the program gave Windows.",
         ProgramStatus.UpdatesItself => "Something else on this PC updates these, so AM Update leaves them alone.",
@@ -35,6 +35,8 @@ public static class ProgramsText
 
     public static string Detail(CheckedProgram item) => item.Status switch
     {
+        ProgramStatus.UpdateAvailable when item.InstallVersion is null =>
+            $"You have {item.Program.Version ?? "an older version"}. The latest is {item.LatestVersion}, but it comes with a different kind of installer, so get it from the maker's website.",
         ProgramStatus.UpdateAvailable => $"You have {item.Program.Version ?? "an older version"}. The latest is {item.LatestVersion}.",
         ProgramStatus.VersionUnknown => $"The latest is {item.LatestVersion}.",
         ProgramStatus.UpdatesItself => $"Updated by {item.Updater}.",

@@ -2,19 +2,30 @@ using System.Collections.ObjectModel;
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Platform;
 using AMUpdate.Core.Programs;
+using AMUpdate.Core.Updates;
+using AMUpdate.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AMUpdate.ViewModels;
 
 /// <summary>The Programs screen: every installed program, grouped by what AM Update found out about it.</summary>
-public sealed partial class ProgramsViewModel(IProgramChecker checker, IShell shell, IAppLog log) : ObservableObject
+public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramUpdater updater, IDialogService dialogs, IShell shell, IAppLog log) : ObservableObject
 {
+    private CheckResult? _result;
+
     public ObservableCollection<ProgramGroupViewModel> Groups { get; } = [];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBusy))]
     [NotifyCanExecuteChangedFor(nameof(CheckAgainCommand))]
     private bool _isChecking;
+
+    /// <summary>True from the moment a program is being updated until it has finished.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBusy))]
+    [NotifyCanExecuteChangedFor(nameof(CheckAgainCommand))]
+    private bool _isUpdating;
 
     [ObservableProperty]
     private string _summaryText = "";
@@ -26,7 +37,10 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IShell sh
 
     public bool HasNote => NoteText.Length > 0;
 
-    private bool CanCheckAgain => !IsChecking;
+    /// <summary>One thing at a time: Windows can't run two installers at once.</summary>
+    public bool IsBusy => IsChecking || IsUpdating;
+
+    private bool CanCheckAgain => !IsBusy;
 
     [RelayCommand(CanExecute = nameof(CanCheckAgain))]
     private Task CheckAgainAsync() => LoadAsync();
@@ -39,14 +53,14 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IShell sh
         SummaryText = ProgramsText.Checking;
         try
         {
-            var result = await checker.CheckAsync();
-            foreach (var group in result.Programs.GroupBy(p => p.Status))
+            _result = await checker.CheckAsync();
+            foreach (var group in _result.Programs.GroupBy(p => p.Status))
             {
-                Groups.Add(new ProgramGroupViewModel(group.Key, group.Select(p => new ProgramViewModel(p, OpenWebsite)).ToList()));
+                Groups.Add(new ProgramGroupViewModel(group.Key, group.Select(p => new ProgramViewModel(p, this)).ToList()));
             }
 
-            SummaryText = ProgramsText.Summary(result);
-            NoteText = result.WingetAnswered ? "" : ProgramsText.NoWinget;
+            SummaryText = ProgramsText.Summary(_result);
+            NoteText = _result.WingetAnswered ? "" : ProgramsText.NoWinget;
         }
         catch (Exception ex)
         {
@@ -60,7 +74,68 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IShell sh
         }
     }
 
-    private void OpenWebsite(string address)
+    /// <summary>Looks the update up, shows what will happen, and installs it if the person says yes.</summary>
+    internal async Task AskAndUpdateAsync(ProgramViewModel program)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsUpdating = true;
+        try
+        {
+            program.Start(UpdateText.Preparing);
+            var offer = await updater.PrepareAsync(program.Item);
+            program.Finish("", isDone: false);
+            if (offer is null)
+            {
+                dialogs.ShowMessage(UpdateText.GoneHeading, UpdateText.Gone);
+                return;
+            }
+
+            var terms = offer.TermsAddress is { } address ? new DialogLink(UpdateText.ReadTerms, () => OpenWebsite(address)) : null;
+            if (!dialogs.Confirm(UpdateText.ConfirmHeading(offer), UpdateText.ConfirmBody(offer), UpdateText.Yes, UpdateText.No, terms))
+            {
+                log.Info($"The person chose not to update {program.Name}.");
+                return;
+            }
+
+            await InstallAsync(program, offer);
+        }
+        catch (Exception ex)
+        {
+            log.Error($"Updating {program.Name} didn't finish.", ex);
+            program.Finish(UpdateText.Result(new UpdateOffer(program.Item, ""), new UpdateResult(UpdateOutcome.Failed)), isDone: false);
+        }
+        finally
+        {
+            IsUpdating = false;
+        }
+    }
+
+    private async Task InstallAsync(ProgramViewModel program, UpdateOffer offer)
+    {
+        using var stop = new CancellationTokenSource();
+        program.Start(UpdateText.Progress(new UpdateProgress(UpdateStage.Waiting)), stop);
+        var result = await updater.UpdateAsync(offer, new Progress<UpdateProgress>(program.Show), stop.Token);
+        program.Finish(UpdateText.Result(offer, result), result.IsGood);
+        if (!result.IsGood || _result is null)
+        {
+            return;
+        }
+
+        // The row stays where it is, so the person sees what happened. Only the counts change.
+        var updated = program.Item with { Status = ProgramStatus.UpToDate };
+        _result = _result with { Programs = _result.Programs.Select(p => ReferenceEquals(p, program.Item) ? updated : p).ToList() };
+        SummaryText = ProgramsText.Summary(_result);
+        foreach (var group in Groups)
+        {
+            group.CountAgain();
+        }
+    }
+
+    internal void OpenWebsite(string address)
     {
         log.Info($"The person opened {address}.");
         shell.OpenWebsite(address);
@@ -71,7 +146,7 @@ public sealed partial class ProgramGroupViewModel(ProgramStatus status, IReadOnl
 {
     public ProgramStatus Status { get; } = status;
 
-    public string Title => $"{ProgramsText.Heading(Status)} ({Programs.Count})";
+    public string Title => $"{ProgramsText.Heading(Status)} ({Programs.Count(p => p.IsDone == false)})";
 
     public string Explanation => ProgramsText.Explanation(Status);
 
@@ -80,22 +155,61 @@ public sealed partial class ProgramGroupViewModel(ProgramStatus status, IReadOnl
     /// <summary>The groups worth looking at start open. The long, uneventful ones start closed.</summary>
     [ObservableProperty]
     private bool _isOpen = status is ProgramStatus.UpdateAvailable or ProgramStatus.VersionUnknown or ProgramStatus.CouldNotCheck;
+
+    public void CountAgain() => OnPropertyChanged(nameof(Title));
 }
 
-public sealed partial class ProgramViewModel(CheckedProgram item, Action<string> openWebsite) : ObservableObject
+public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewModel screen) : ObservableObject
 {
-    public string Name => item.Program.Name;
+    private CancellationTokenSource? _stop;
 
-    public string? Publisher => item.Program.Publisher;
+    public CheckedProgram Item { get; } = item;
+
+    public string Name => Item.Program.Name;
+
+    public string? Publisher => Item.Program.Publisher;
 
     public bool HasPublisher => Publisher is not null;
 
-    public string Detail => ProgramsText.Detail(item);
+    public string Detail => ProgramsText.Detail(Item);
+
+    /// <summary>What's happening to it now, or how its update went. Empty until the person clicks Update.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProgress))]
+    private string _progressText = "";
+
+    public bool HasProgress => ProgressText.Length > 0;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUpdate))]
+    private bool _isRunning;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUpdate))]
+    private bool _isDone;
+
+    /// <summary>Only a download can be stopped. Stopping an installer half way can leave a program broken.</summary>
+    [ObservableProperty]
+    private bool _canStop;
+
+    [ObservableProperty]
+    private int _percent;
+
+    [ObservableProperty]
+    private bool _isPercentKnown;
+
+    public bool CanUpdate => Item.InstallVersion is not null && !IsRunning && !IsDone;
+
+    /// <summary>Says which program the button is for, because a screen reader reads each button on its own.</summary>
+    public string UpdateName => $"Update {Name}";
+
+    public string StopName => $"Stop downloading {Name}";
 
     /// <summary>Only offered where the person may need to look for themselves.</summary>
-    public bool HasWebsite => item.Program.Website is not null && (item.Status is ProgramStatus.CouldNotCheck or ProgramStatus.VersionUnknown);
+    public bool HasWebsite => Item.Program.Website is not null
+        && (Item.Status is ProgramStatus.CouldNotCheck or ProgramStatus.VersionUnknown || Item is { Status: ProgramStatus.UpdateAvailable, InstallVersion: null });
 
-    public string WebsiteText => item.Program.Website is { } address ? $"Open {WebAddress.SiteName(address)}" : "";
+    public string WebsiteText => Item.Program.Website is { } address ? $"Open {WebAddress.SiteName(address)}" : "";
 
     /// <summary>Says which program the link is for, because a screen reader reads each link on its own.</summary>
     public string WebsiteName => $"{WebsiteText} for {Name}";
@@ -103,9 +217,50 @@ public sealed partial class ProgramViewModel(CheckedProgram item, Action<string>
     [RelayCommand]
     private void OpenWebsite()
     {
-        if (item.Program.Website is { } address)
+        if (Item.Program.Website is { } address)
         {
-            openWebsite(address);
+            screen.OpenWebsite(address);
         }
+    }
+
+    [RelayCommand]
+    private Task UpdateAsync() => screen.AskAndUpdateAsync(this);
+
+    [RelayCommand]
+    private void Stop()
+    {
+        CanStop = false;
+        _stop?.Cancel();
+    }
+
+    internal void Start(string text, CancellationTokenSource? stop = null)
+    {
+        _stop = stop;
+        IsRunning = true;
+        IsPercentKnown = false;
+        ProgressText = text;
+    }
+
+    internal void Show(UpdateProgress progress)
+    {
+        // Progress can arrive just after the result, and the result matters more.
+        if (!IsRunning)
+        {
+            return;
+        }
+
+        ProgressText = UpdateText.Progress(progress);
+        CanStop = progress.Stage == UpdateStage.Downloading && _stop is { IsCancellationRequested: false };
+        IsPercentKnown = progress.Percent is not null;
+        Percent = progress.Percent ?? 0;
+    }
+
+    internal void Finish(string text, bool isDone)
+    {
+        _stop = null;
+        CanStop = false;
+        IsRunning = false;
+        IsDone = isDone;
+        ProgressText = text;
     }
 }

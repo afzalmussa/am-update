@@ -44,4 +44,22 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 
 **Website links** come from the program's own entry in Windows' list, so they're only shown as links to click, with the site's name visible. Anything that isn't an ordinary website address is ignored, and http becomes https.
 
+**Phase 1 results.** On Afzal's PC: 42 with updates, 2 version unknown and 29 it couldn't check. Four of the 29 were duplicates and 14 were parts of other programs, which led to the next two decisions.
+
 **Not as administrator.** Same reason as AM New PC: it can run the app as a different account, which would list the wrong person's programs.
+
+## Phase 2: app updates
+
+**One button per program.** Updating several in one go is a Pro feature (phase 8), so the free version has an Update button on each row and no tick boxes.
+
+**The question shows the exact version.** AM Update looks the update up again when Update is clicked, shows that version, and installs that version even if a newer one appeared since. "Not now" is the default button.
+
+**winget does the installing.** It downloads from the maker, checks the file against the catalogue's fingerprint and runs it quietly. AM Update never turns that check off.
+
+**Only a download can be stopped.** Installing runs to the end.
+
+**Terms.** The question says that installing means agreeing to the maker's terms and links to them when the catalogue has a link.
+
+**Programs with an unknown version have no Update button.** AM Update can't tell whether the latest is newer, so it only shows it.
+
+**Results are in the row.** The program stays where it was with its result, so the list doesn't jump about. The counts change straight away.

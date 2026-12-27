@@ -1,0 +1,87 @@
+using AMUpdate.Core.Logging;
+using AMUpdate.Core.Programs;
+
+namespace AMUpdate.Core.Updates;
+
+/// <summary>How updating one program went.</summary>
+public enum UpdateOutcome
+{
+    Updated,
+
+    /// <summary>Updated, but Windows needs restarting to finish.</summary>
+    UpdatedNeedsRestart,
+
+    AlreadyUpToDate,
+
+    /// <summary>Nothing was installed, because an earlier update is waiting for a restart.</summary>
+    RestartFirst,
+
+    /// <summary>The person said no when Windows asked for permission, or closed the installer.</summary>
+    Cancelled,
+
+    /// <summary>The program is open, so it couldn't be updated.</summary>
+    InUse,
+
+    /// <summary>Windows is already installing something else.</summary>
+    Busy,
+
+    NoInternet,
+
+    NotEnoughSpace,
+
+    /// <summary>Settings on this PC, usually from a workplace or school, don't allow it.</summary>
+    NotAllowed,
+
+    /// <summary>There's no installer that suits this PC or the copy that's installed.</summary>
+    NotAvailable,
+
+    /// <summary>The downloaded file wasn't the one the maker published, so it was never opened.</summary>
+    WrongFile,
+
+    Failed,
+}
+
+/// <param name="Code">The installer's or Windows' own number for what went wrong, for the log.</param>
+public sealed record UpdateResult(UpdateOutcome Outcome, int? Code = null)
+{
+    public bool IsGood => Outcome is UpdateOutcome.Updated or UpdateOutcome.UpdatedNeedsRestart or UpdateOutcome.AlreadyUpToDate;
+}
+
+public enum UpdateStage
+{
+    Waiting,
+    Downloading,
+    Installing,
+}
+
+/// <param name="Percent">How far the stage has got, or null if it doesn't say.</param>
+public sealed record UpdateProgress(UpdateStage Stage, int? Percent = null);
+
+/// <summary>What will be installed, looked up just before the person is asked.</summary>
+/// <param name="TermsAddress">The maker's terms, when the catalogue has a link to them.</param>
+public sealed record UpdateOffer(CheckedProgram Program, string Version, string? TermsAddress = null);
+
+/// <summary>Updates one program at a time. Behind an interface so screens can be tested without installing anything.</summary>
+public interface IProgramUpdater
+{
+    /// <summary>Looks up exactly what would be installed. Nothing is downloaded yet.</summary>
+    /// <returns>Null if the update isn't there any more.</returns>
+    Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default);
+
+    /// <summary>Downloads and installs it. Once installing has started it runs to the end, because stopping half way can leave a program broken.</summary>
+    Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Used in test mode. Looks everything up for real, then only pretends to install it.</summary>
+public sealed class DryRunUpdater(IProgramUpdater real, IAppLog log) : IProgramUpdater
+{
+    public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) => real.PrepareAsync(program, cancellationToken);
+
+    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default)
+    {
+        log.Info($"Test mode: would have updated {offer.Program.Program.Name} to {offer.Version}.");
+        progress.Report(new UpdateProgress(UpdateStage.Installing));
+        await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
+        return new UpdateResult(UpdateOutcome.Updated);
+    }
+}

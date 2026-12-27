@@ -19,3 +19,16 @@ Get the latest build from the **Actions** tab: open the newest "Build and test" 
 10. **Check again.** The button is greyed out during a check and works afterwards.
 11. **No internet.** Turn off Wi-Fi and click **Check again**. It either uses winget's last catalogue or explains that winget isn't working. Every program is still listed.
 12. **Log.** **View log** has a line for every program with its version, the latest version and winget's id.
+
+## Version 0.2 (phase 2): updating programs
+
+1. **Duplicates and parts.** Edge, OneDrive, WinRAR and Notepad++ appear once. Things like Visual C++ and Windows App Runtime are in **Parts of other programs**, which starts closed.
+2. **Say no first.** Click **Update** next to a small program. The question names the version. Click **Not now**. Nothing happens.
+3. **Update a small program**, such as 7-Zip or Notepad++. It shows the download, Windows asks for permission, and the row says "Updated to" with the version. Open the program and check it works.
+4. **Say no to Windows.** Update another one and click No when Windows asks. The row says it wasn't updated and your copy still opens.
+5. **Program open.** Open VLC or another program with an update, then update it. Note whether it says it's open, or the installer closes it.
+6. **Stop a download.** Update something large and click **Stop** while it's downloading. The old version still works.
+7. **Different installer.** Any program that says the latest comes with a different kind of installer has no **Update** button.
+8. **Close while updating.** Click X during an update. AM Update asks first.
+9. **Check again.** The updated programs move to **Up to date**.
+10. **Test mode.** Run `AMUpdate.exe --dry-run` and update something. It says it was updated, but the program is still the old version.
