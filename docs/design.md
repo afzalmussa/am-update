@@ -36,6 +36,10 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 
 **Programs with their own updater** are in `data/own-updaters.json`. They're never offered as updates, even if winget knows a newer version.
 
+**One program, one line.** Edge, OneDrive, WinRAR and Notepad++ also install a small package for the right-click or Start menu, with a version of its own. If winget doesn't know the package and its name matches an installed program, it's counted as part of that program. The log still names both entries.
+
+**Parts of other programs** (shared runtimes, helper services, empty packages Windows keeps for apps like Dev Home) have their own closed group and aren't in the count at the top. The names are in `data/own-updaters.json`. One that winget has an update for is still shown as an update.
+
 **Drivers in the program list** say "couldn't check" even if winget recognises them. They get their own check, with stricter rules, in phase 4.
 
 **Website links** come from the program's own entry in Windows' list, so they're only shown as links to click, with the site's name visible. Anything that isn't an ordinary website address is ignored, and http becomes https.

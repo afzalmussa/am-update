@@ -18,6 +18,7 @@ public static class ProgramsText
         ProgramStatus.CouldNotCheck => "Couldn't check",
         ProgramStatus.UpdatesItself => "Updated by something else",
         ProgramStatus.UpToDate => "Up to date",
+        ProgramStatus.Part => "Parts of other programs",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
     };
 
@@ -28,6 +29,7 @@ public static class ProgramsText
         ProgramStatus.CouldNotCheck => "AM Update couldn't find the latest version of these. If there's a link, it goes to the website the program gave Windows.",
         ProgramStatus.UpdatesItself => "Something else on this PC updates these, so AM Update leaves them alone.",
         ProgramStatus.UpToDate => "You have the latest version AM Update knows about.",
+        ProgramStatus.Part => "These aren't programs you'd open. They came with other programs or with Windows, and are normally updated along with them. AM Update couldn't look up a newer version.",
         _ => throw new ArgumentOutOfRangeException(nameof(status)),
     };
 
@@ -40,17 +42,21 @@ public static class ProgramsText
         _ => Installed(item),
     };
 
-    /// <summary>The line at the top. It never says everything is up to date while some programs weren't checked.</summary>
+    /// <summary>
+    /// The line at the top. It never says everything is up to date while some programs weren't checked.
+    /// Parts of other programs aren't counted, because they aren't something a person would call a program.
+    /// </summary>
     public static string Summary(CheckResult result)
     {
+        var total = result.Programs.Count - result.Count(ProgramStatus.Part);
         var updates = result.Count(ProgramStatus.UpdateAvailable);
         var unsure = result.Count(ProgramStatus.CouldNotCheck) + result.Count(ProgramStatus.VersionUnknown);
         var first = updates switch
         {
-            0 when unsure == 0 => $"No updates found for your {Programs(result.Programs.Count)}.",
-            0 => $"No updates found in the programs AM Update could check, out of {result.Programs.Count}.",
-            1 => $"1 of your {Programs(result.Programs.Count)} has an update.",
-            _ => $"{updates} of your {Programs(result.Programs.Count)} have an update.",
+            0 when unsure == 0 => $"No updates found for your {Programs(total)}.",
+            0 => $"No updates found in the programs AM Update could check, out of {total}.",
+            1 => $"1 of your {Programs(total)} has an update.",
+            _ => $"{updates} of your {Programs(total)} have an update.",
         };
         return unsure == 0 ? first : $"{first} AM Update couldn't be sure about {unsure}.";
     }

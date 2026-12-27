@@ -38,5 +38,7 @@ public class OwnUpdatersTests
             // An empty rule would match every program on the PC.
             Assert.DoesNotContain(rules, string.IsNullOrWhiteSpace);
         });
+        Assert.NotEmpty(BuiltIn.Parts);
+        Assert.DoesNotContain(BuiltIn.Parts, string.IsNullOrWhiteSpace);
     }
 }

@@ -26,6 +26,10 @@ public class ProgramsTextTests
     }
 
     [Fact]
+    public void Parts_of_other_programs_are_not_counted_as_programs() =>
+        Assert.Equal("1 of your 2 programs has an update.", Summary(ProgramStatus.UpdateAvailable, ProgramStatus.UpToDate, ProgramStatus.Part));
+
+    [Fact]
     public void Shows_both_versions_for_an_update() =>
         Assert.Equal("You have 1.0. The latest is 2.0.", ProgramsText.Detail(Item(ProgramStatus.UpdateAvailable)));
 

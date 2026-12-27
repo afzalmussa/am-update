@@ -19,6 +19,7 @@ Every program gets one of these answers, so nothing goes missing without you kno
 | Couldn't check | AM Update couldn't find the latest version. If the program gave Windows a website, there's a link to it |
 | Updated by something else | Steam, the Microsoft Store, Microsoft 365 and others update their own programs |
 | Up to date | You have the latest version AM Update knows about |
+| Parts of other programs | Not a program you'd open, such as a shared runtime. It's normally updated by whatever it came with |
 
 The latest versions come from winget, the app installer that comes with Windows 10 and 11. Parts of Windows itself aren't listed, because Windows Update looks after those.
 
@@ -39,7 +40,7 @@ Windows 10 (version 1809 or later) or Windows 11, 64-bit, with an internet conne
 - `src/AMUpdate.Core`: the program list, the checks, wording rules and logging. Targets plain `net10.0`, so it builds and tests on Linux.
 - `src/AMUpdate.Windows`: the Windows versions of the Core interfaces (installed programs, Store apps, winget).
 - `src/AMUpdate`: the WPF app.
-- `data/own-updaters.json`: which programs are updated by something else.
+- `data/own-updaters.json`: which programs are updated by something else, and which entries are only parts of other programs.
 - `tests/AMUpdate.Tests`: Core and repository tests, any OS. `tests/AMUpdate.UI.Tests`: view models and window tests, Windows only.
 
 ```

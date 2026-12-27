@@ -9,6 +9,7 @@ Get the latest build from the **Actions** tab: open the newest "Build and test" 
 1. **Opens without asking for administrator permission.** Double-click `AMUpdate.exe`. You may see the blue SmartScreen box (More info, Run anyway). You shouldn't see the "allow this app to make changes" box.
 2. **Checking.** A moving bar shows while it checks. The first check can take a minute or two while winget downloads its catalogue.
 3. **Nothing missing.** Open Settings > Apps > Installed apps next to it. Every program there should be in one of AM Update's groups, apart from parts of Windows. Note any that aren't.
+   Edge, OneDrive, WinRAR and Notepad++ should each be there once.
 4. **Updates.** Open a terminal and run `winget upgrade`. The programs it lists should be under **Update available**, unless they're under **Updated by something else**. Note any version numbers that differ.
 5. **Couldn't check.** Look at the number in this heading. These are the programs the next phases need another source for.
 6. **Links.** Click a link under **Couldn't check**. It opens the maker's website in your browser.

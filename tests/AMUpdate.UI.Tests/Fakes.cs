@@ -64,6 +64,7 @@ internal static class Samples
         Item("Stardew Valley", "ConcernedApe", null, ProgramStatus.UpdatesItself, updater: "Steam"),
         Item("Windows Calculator", "Microsoft Corporation", "11.2502.2.0", ProgramStatus.UpdatesItself, updater: "the Microsoft Store"),
         Item("Mozilla Firefox (x64 en-GB)", "Mozilla", "146.0", ProgramStatus.UpToDate, "146.0"),
+        Item("Mozilla Maintenance Service", "Mozilla", "146.0", ProgramStatus.Part),
     ];
 
     private static CheckedProgram Item(string name, string publisher, string? version, ProgramStatus status, string? latest = null,

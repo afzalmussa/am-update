@@ -17,7 +17,7 @@ public class ProgramsViewModelTests
         var model = Create();
         await model.LoadAsync();
 
-        Assert.Equal(["Update available (2)", "Version unknown (1)", "Couldn't check (2)", "Updated by something else (2)", "Up to date (1)"],
+        Assert.Equal(["Update available (2)", "Version unknown (1)", "Couldn't check (2)", "Updated by something else (2)", "Up to date (1)", "Parts of other programs (1)"],
             model.Groups.Select(g => g.Title));
         Assert.Equal(Samples.Programs.Count, model.Groups.Sum(g => g.Programs.Count));
         Assert.False(model.HasNote);
@@ -29,7 +29,7 @@ public class ProgramsViewModelTests
         var model = Create();
         await model.LoadAsync();
 
-        Assert.Equal([true, true, true, false, false], model.Groups.Select(g => g.IsOpen));
+        Assert.Equal([true, true, true, false, false, false], model.Groups.Select(g => g.IsOpen));
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public class ProgramsViewModelTests
         _checker.Problem = null;
         await model.CheckAgainCommand.ExecuteAsync(null);
         Assert.False(model.HasNote);
-        Assert.Equal(5, model.Groups.Count);
+        Assert.Equal(6, model.Groups.Count);
     }
 
     [Fact]
