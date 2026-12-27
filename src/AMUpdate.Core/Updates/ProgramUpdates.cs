@@ -38,6 +38,9 @@ public enum UpdateOutcome
     /// <summary>The downloaded file wasn't the one the maker published, so it was never opened.</summary>
     WrongFile,
 
+    /// <summary>The installer is signed by a different company from the copy on this PC, so it was never opened.</summary>
+    OtherCompany,
+
     Failed,
 }
 
@@ -70,6 +73,17 @@ public interface IProgramUpdater
 
     /// <summary>Downloads and installs it. Once installing has started it runs to the end, because stopping half way can leave a program broken.</summary>
     Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Sends each program to whichever updater knows it: AM Update's own list, or winget.</summary>
+public sealed class ProgramUpdater(IProgramUpdater winget, IProgramUpdater ownList) : IProgramUpdater
+{
+    public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) => For(program).PrepareAsync(program, cancellationToken);
+
+    public Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default) =>
+        For(offer.Program).UpdateAsync(offer, progress, cancellationToken);
+
+    private IProgramUpdater For(CheckedProgram program) => program.Entry is null ? winget : ownList;
 }
 
 /// <summary>Used in test mode. Looks everything up for real, then only pretends to install it.</summary>

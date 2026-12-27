@@ -19,7 +19,9 @@ public sealed class WindowsShell(IAppLog log) : IShell
         }
     }
 
-    private void Start(string target, string? argument)
+    public bool OpenEmail(string address) => address.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) && Start(address, null);
+
+    private bool Start(string target, string? argument)
     {
         try
         {
@@ -30,10 +32,12 @@ public sealed class WindowsShell(IAppLog log) : IShell
             }
 
             using var _ = Process.Start(start);
+            return true;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
         {
             log.Warning($"Couldn't open {argument ?? target}.", ex);
+            return false;
         }
     }
 }

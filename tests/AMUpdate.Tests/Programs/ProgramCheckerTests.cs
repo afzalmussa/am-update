@@ -1,5 +1,7 @@
 using AMUpdate.Core.Logging;
+using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Programs;
+using AMUpdate.Tests.OwnList;
 using AMUpdate.Tests.Support;
 
 namespace AMUpdate.Tests.Programs;
@@ -8,6 +10,8 @@ public class ProgramCheckerTests
 {
     private readonly MemoryLog _log = new();
 
+    private AppList _list = AppList.Empty;
+
     private static InstalledProgram Program(string name, string? version = "1.0", string? key = null) =>
         new(name, "Maker", version) { Keys = [key ?? name] };
 
@@ -15,7 +19,7 @@ public class ProgramCheckerTests
         new($"Maker.{name}", name, installed, latest, hasUpdate) { ProductCodes = codes };
 
     private Task<CheckResult> Check(IReadOnlyList<InstalledProgram> programs, IReadOnlyList<WingetProgram>? winget) =>
-        new ProgramChecker([new Programs(programs)], new Winget(winget), OwnUpdaters.BuiltIn(), _log).CheckAsync();
+        new ProgramChecker([new Programs(programs)], new Winget(winget), new List(_list), OwnUpdaters.BuiltIn(), _log).CheckAsync();
 
     private async Task<CheckedProgram> CheckOne(InstalledProgram program, params WingetProgram[] winget) =>
         Assert.Single((await Check([program], winget)).Programs);
@@ -166,5 +170,37 @@ public class ProgramCheckerTests
     private sealed class Winget(IReadOnlyList<WingetProgram>? answer) : IWingetCatalogue
     {
         public Task<IReadOnlyList<WingetProgram>?> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(answer);
+    }
+
+    [Theory]
+    [InlineData("146.0", ProgramStatus.UpdateAvailable)]
+    [InlineData("146.0.1", ProgramStatus.UpToDate)]
+    [InlineData("147.0", ProgramStatus.UpToDate)]
+    [InlineData(null, ProgramStatus.VersionUnknown)]
+    [InlineData("146.0-mine", ProgramStatus.CouldNotCheck)]
+    public async Task Our_own_list_answers_when_winget_does_not(string? installed, ProgramStatus expected)
+    {
+        _list = new AppList(DateTimeOffset.UtcNow, [OwnListTests.Firefox]);
+        var program = Assert.Single((await Check([new InstalledProgram("Mozilla Firefox (x64 en-GB)", "Mozilla", installed)], [])).Programs);
+
+        Assert.Equal(expected, program.Status);
+        Assert.Equal(expected == ProgramStatus.CouldNotCheck, program.Entry is null);
+        Assert.Equal(expected == ProgramStatus.UpdateAvailable ? "146.0.1" : null, program.InstallVersion);
+    }
+
+    [Fact]
+    public async Task Wingets_answer_comes_before_our_own_list()
+    {
+        _list = new AppList(DateTimeOffset.UtcNow, [OwnListTests.Firefox]);
+        var winget = new WingetProgram("Mozilla.Firefox.en-GB", "Mozilla Firefox (x64 en-GB)", "146.0", "146.0.2", true) { InstallVersion = "146.0.2", ProductCodes = ["firefox"] };
+        var program = Assert.Single((await Check([new InstalledProgram("Mozilla Firefox (x64 en-GB)", "Mozilla", "146.0") { Keys = ["firefox"] }], [winget])).Programs);
+
+        Assert.Equal("146.0.2", program.LatestVersion);
+        Assert.Null(program.Entry);
+    }
+
+    private sealed class List(AppList list) : IAppListSource
+    {
+        public Task<AppList> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(list);
     }
 }

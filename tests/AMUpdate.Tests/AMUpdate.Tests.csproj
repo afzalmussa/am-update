@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AMUpdate.Core\AMUpdate.Core.csproj" />
+    <ProjectReference Include="..\..\tools\AMUpdate.AppList\AMUpdate.AppList.csproj" />
   </ItemGroup>
 
   <ItemGroup>

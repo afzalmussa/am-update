@@ -47,6 +47,14 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Explanation}" Style="{StaticResource MutedText}" Margin="0,4,0,14" />
                         <ItemsControl ItemsSource="{Binding Programs}" ItemTemplate="{StaticResource ProgramRow}" Focusable="False" />
+                        <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,8"
+                                Visibility="{Binding CanTellUs, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding TellUsExplanation}" Style="{StaticResource MutedText}" Margin="0,0,0,10" />
+                                <Button Content="{Binding TellUsText}" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                                        Command="{Binding TellUsCommand}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Expander>
             </Border>

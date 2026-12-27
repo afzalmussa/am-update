@@ -25,16 +25,17 @@ Click **Update** next to a program and AM Update shows exactly which version it 
 
 A few new versions come with a different kind of installer that can't update your copy. Those say so and link to the maker's website instead.
 
-The latest versions come from winget, the app installer that comes with Windows 10 and 11. Parts of Windows itself aren't listed, because Windows Update looks after those.
+The latest versions come from winget, the app installer that comes with Windows 10 and 11. For some programs winget doesn't recognise, AM Update has a list of its own, made fresh every day from the makers' websites. If neither knows a program, **Tell AM Software** opens an email you can send us so we can look at adding it. Parts of Windows itself aren't listed, because Windows Update looks after those.
 
 ## Is it safe to use?
 
 - Checking only reads. A program is only updated after you click **Update** and then say yes.
 - Installers come from the program's own maker, and winget checks each file is exactly the one in Microsoft's catalogue before opening it. If it isn't, nothing is installed.
+- With AM Update's own list, the installer also comes from the maker's website. It's only opened if it's exactly the file on the list and is signed by the same company as your copy. The list itself is signed by AM Software, and the app ignores one that isn't.
 - A download can be stopped. Once an installer is running, AM Update lets it finish, because stopping half way can leave a program broken.
 - While it checks, it puts one small hidden file (`Microsoft.Management.Deployment.winmd`, from Microsoft) in the folder it's in, then moves it to Windows' temporary folder. Windows needs it to talk to winget.
 - It doesn't run as administrator. If an installer needs permission, Windows asks you.
-- Your list of programs isn't sent anywhere. winget downloads its catalogue, and the comparison happens on your PC.
+- Your list of programs isn't sent anywhere. winget downloads its catalogue, AM Update downloads its list from GitHub, and the comparison happens on your PC. **Tell AM Software** only opens an email in your own email program, and you decide whether to send it.
 - Everything it finds goes in a log you can open with **View log**. The logs are kept in `%LocalAppData%\AMSoftware\Update\logs`.
 
 ## System requirements
@@ -47,6 +48,7 @@ Windows 10 (version 1809 or later) or Windows 11, 64-bit, with an internet conne
 - `src/AMUpdate.Windows`: the Windows versions of the Core interfaces (installed programs, Store apps, winget).
 - `src/AMUpdate`: the WPF app.
 - `data/own-updaters.json`: which programs are updated by something else, and which entries are only parts of other programs.
+- `data/app-list-rules.json`: where to look up the programs on AM Update's own list. `tools/AMUpdate.AppList` turns it into the signed list once a day (`.github/workflows/app-list.yml`). Setting that up is in [docs/releasing.md](docs/releasing.md).
 - `tests/AMUpdate.Tests`: Core and repository tests, any OS. `tests/AMUpdate.UI.Tests`: view models and window tests, Windows only.
 
 ```

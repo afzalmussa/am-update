@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using AMUpdate.Core.Logging;
+using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Platform;
 using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
@@ -56,7 +57,7 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
             _result = await checker.CheckAsync();
             foreach (var group in _result.Programs.GroupBy(p => p.Status))
             {
-                Groups.Add(new ProgramGroupViewModel(group.Key, group.Select(p => new ProgramViewModel(p, this)).ToList()));
+                Groups.Add(new ProgramGroupViewModel(group.Key, group.Select(p => new ProgramViewModel(p, this)).ToList(), this));
             }
 
             SummaryText = ProgramsText.Summary(_result);
@@ -135,6 +136,15 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
         }
     }
 
+    internal void TellUs(IEnumerable<CheckedProgram> programs)
+    {
+        log.Info("The person opened an email about the programs that couldn't be checked.");
+        if (!shell.OpenEmail(TellUsEmail.Address(programs)))
+        {
+            dialogs.ShowMessage(TellUsEmail.NoEmailHeading, TellUsEmail.NoEmail);
+        }
+    }
+
     internal void OpenWebsite(string address)
     {
         log.Info($"The person opened {address}.");
@@ -142,7 +152,7 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
     }
 }
 
-public sealed partial class ProgramGroupViewModel(ProgramStatus status, IReadOnlyList<ProgramViewModel> programs) : ObservableObject
+public sealed partial class ProgramGroupViewModel(ProgramStatus status, IReadOnlyList<ProgramViewModel> programs, ProgramsViewModel screen) : ObservableObject
 {
     public ProgramStatus Status { get; } = status;
 
@@ -155,6 +165,16 @@ public sealed partial class ProgramGroupViewModel(ProgramStatus status, IReadOnl
     /// <summary>The groups worth looking at start open. The long, uneventful ones start closed.</summary>
     [ObservableProperty]
     private bool _isOpen = status is ProgramStatus.UpdateAvailable or ProgramStatus.VersionUnknown or ProgramStatus.CouldNotCheck;
+
+    /// <summary>Offered under the programs nothing recognised, so they can be added to the list.</summary>
+    public bool CanTellUs { get; } = TellUsEmail.Worth(programs.Select(p => p.Item)).Count > 0;
+
+    public string TellUsText => TellUsEmail.Button;
+
+    public string TellUsExplanation => TellUsEmail.Explanation;
+
+    [RelayCommand]
+    private void TellUs() => screen.TellUs(Programs.Select(p => p.Item));
 
     public void CountAgain() => OnPropertyChanged(nameof(Title));
 }

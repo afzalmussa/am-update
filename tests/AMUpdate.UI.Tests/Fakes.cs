@@ -32,6 +32,15 @@ internal sealed class FakeShell : IShell
     public void OpenFile(string path) => Opened.Add(path);
 
     public void OpenWebsite(string address) => Opened.Add(address);
+
+    /// <summary>False when the PC has no email program.</summary>
+    public bool HasEmail { get; set; } = true;
+
+    public bool OpenEmail(string address)
+    {
+        Opened.Add(address);
+        return HasEmail;
+    }
 }
 
 internal sealed class FakeChecker : IProgramChecker

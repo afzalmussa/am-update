@@ -63,3 +63,21 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 **Programs with an unknown version have no Update button.** AM Update can't tell whether the latest is newer, so it only shows it.
 
 **Results are in the row.** The program stays where it was with its result, so the list doesn't jump about. The counts change straight away.
+
+## Phase 3: AM Update's own list
+
+**Only for programs winget doesn't recognise.** winget is asked first and its answer always wins. The list fills gaps, such as Firefox, which winget doesn't match on some PCs.
+
+**The app never searches the web.** The searching happens once a day in a GitHub job, from fixed rules in `data/app-list-rules.json` that say where each maker publishes its newest version. The app downloads one small file. That keeps the list of programs on the PC private, and a website changing breaks a job we can see rather than the app.
+
+**One signed file.** The list and its signature are published together on the `app-list` branch. The app has the public half of the key, so a changed list is ignored even if someone got into the repository. A list more than 30 days old is ignored too, because it could call an old program up to date.
+
+**Three checks before an installer is opened.** It has to be exactly the file the job saw (size and SHA-256 fingerprint). Windows has to accept its signature, from the company the rule names. And if the copy on the PC is signed, it has to be by the same company. The file is held open from the check until the installer finishes, so nothing can swap it in between.
+
+**When something looks wrong, the job keeps yesterday's answer** and leaves a warning: a website that's down, a version that went backwards, or an installer signed by someone new. A person has to look before a new company is accepted.
+
+**Only programs with signed installers can be on the list.** That leaves out a few well known ones, such as 7-Zip, which winget covers.
+
+**The same kind of installer.** A Windows Installer file (.msi) is only offered for a copy that came from one. Audacity isn't on the list because version 4 changed kind, and installing it over version 3 would leave two copies.
+
+**Tell AM Software opens an email, and doesn't send anything itself.** The person sees exactly what would be sent. There's no server to run or keep private.

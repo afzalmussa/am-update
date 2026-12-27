@@ -80,7 +80,23 @@ jobs:
         timeout-minutes: 8
         env:
           AMUPDATE_REAL_UPDATE: JRSoftware.InnoSetup,Kitware.CMake,GitHub.cli,Amazon.SAM-CLI
-        run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests" --logger "console;verbosity=detailed"
+        run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Updates" --logger "console;verbosity=detailed"
+
+      # Makes AM Update's own list with a throwaway key, then installs two programs from it: one ordinary installer
+      # and one of Windows' own kind. Shows that every rule still works and that the installer checks do too.
+      - name: Make the app list and install from it
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AMUPDATE_REAL_LIST: ${{ github.workspace }}\app-list.json
+          AMUPDATE_REAL_LIST_IDS: notepad-plus-plus,keepassxc
+        run: |
+          $key = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+          $env:APP_LIST_KEY = [Convert]::ToBase64String($key.ExportPkcs8PrivateKey())
+          $env:APP_LIST_PUBLIC_KEY = $env:AMUPDATE_REAL_LIST_KEY = [Convert]::ToBase64String($key.ExportSubjectPublicKeyInfo())
+          dotnet run --project tools/AMUpdate.AppList -c Release -- data/app-list-rules.json $env:AMUPDATE_REAL_LIST
+          dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Installs" --logger "console;verbosity=detailed"
 
   core-on-linux:
     # Proves AMUpdate.Core stays free of Windows-only code.

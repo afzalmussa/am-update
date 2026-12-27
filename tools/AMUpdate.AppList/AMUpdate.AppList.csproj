@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Makes AM Update's own list. Run once a day by .github/workflows/app-list.yml, and never shipped with the app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AMUpdate.AppListTool</RootNamespace>
+    <AssemblyName>AMUpdate.AppList</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AMUpdate.Core\AMUpdate.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -61,7 +61,8 @@ public static class UpdateText
         UpdateOutcome.NotEnoughSpace => "Not updated, because there isn't enough free space on this PC.",
         UpdateOutcome.NotAllowed => "Not updated, because settings on this PC don't allow it. That's usual on a work or school PC.",
         UpdateOutcome.NotAvailable => "Not updated. The new version doesn't have an installer that suits your copy, so get it from the maker's website.",
-        UpdateOutcome.WrongFile => "Not updated. The downloaded file wasn't exactly the one the catalogue describes, so AM Update didn't open it. This often fixes itself within a day.",
+        UpdateOutcome.WrongFile => "Not updated. The downloaded file wasn't exactly the one AM Update expected, so AM Update didn't open it. This often fixes itself within a day.",
+        UpdateOutcome.OtherCompany => "Not updated. The new version is signed by a different company from your copy, so AM Update didn't open it. Check the maker's website to see if that's expected.",
         UpdateOutcome.Failed => "Not updated. The installer didn't finish. The details are in the log.",
         _ => throw new ArgumentOutOfRangeException(nameof(result)),
     };

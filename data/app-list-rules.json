@@ -1,0 +1,108 @@
+{
+  // AM Update's own list: programs it can check without winget. A job reads this once a day, asks each maker's website
+  // for the newest version, checks the installer, and publishes the answers. It isn't built into the app.
+  //
+  // name, publisher: exactly as Windows lists the program. A * stands for anything, such as a version in the name.
+  // gitHub, or versionPage and versionPattern: where the maker says which version is newest.
+  // installer: the maker's own 64-bit installer. With a page, its address, where {version} is replaced with that
+  // version. With GitHub, the name of the file in the newest release, where a * stands for anything.
+  // company: who signs the installer, exactly as its certificate says. If that changes, the line stops updating
+  // until someone has looked into it.
+  // arguments: what makes the installer run quietly.
+  "programs": [
+    {
+      "id": "firefox-en-gb",
+      "name": "Mozilla Firefox (x64 en-GB)",
+      "publisher": "Mozilla",
+      "versionPage": "https://product-details.mozilla.org/1.0/firefox_versions.json",
+      "versionPattern": "\"LATEST_FIREFOX_VERSION\": \"([\\d.]+)\"",
+      "installer": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/{version}/win64/en-GB/Firefox%20Setup%20{version}.exe",
+      "company": "Mozilla Corporation",
+      "arguments": "/S",
+      "terms": "https://www.mozilla.org/en-GB/about/legal/terms/firefox/"
+    },
+    {
+      "id": "firefox-en-us",
+      "name": "Mozilla Firefox (x64 en-US)",
+      "publisher": "Mozilla",
+      "versionPage": "https://product-details.mozilla.org/1.0/firefox_versions.json",
+      "versionPattern": "\"LATEST_FIREFOX_VERSION\": \"([\\d.]+)\"",
+      "installer": "https://download-installer.cdn.mozilla.net/pub/firefox/releases/{version}/win64/en-US/Firefox%20Setup%20{version}.exe",
+      "company": "Mozilla Corporation",
+      "arguments": "/S",
+      "terms": "https://www.mozilla.org/en-GB/about/legal/terms/firefox/"
+    },
+    {
+      "id": "thunderbird-en-gb",
+      "name": "Mozilla Thunderbird (x64 en-GB)",
+      "publisher": "Mozilla",
+      "versionPage": "https://product-details.mozilla.org/1.0/thunderbird_versions.json",
+      "versionPattern": "\"LATEST_THUNDERBIRD_VERSION\": \"([\\d.]+)\"",
+      "installer": "https://download-installer.cdn.mozilla.net/pub/thunderbird/releases/{version}/win64/en-GB/Thunderbird%20Setup%20{version}.exe",
+      "company": "Mozilla Corporation",
+      "arguments": "/S",
+      "terms": "https://www.mozilla.org/en-GB/about/legal/terms/thunderbird/"
+    },
+    {
+      "id": "thunderbird-en-us",
+      "name": "Mozilla Thunderbird (x64 en-US)",
+      "publisher": "Mozilla",
+      "versionPage": "https://product-details.mozilla.org/1.0/thunderbird_versions.json",
+      "versionPattern": "\"LATEST_THUNDERBIRD_VERSION\": \"([\\d.]+)\"",
+      "installer": "https://download-installer.cdn.mozilla.net/pub/thunderbird/releases/{version}/win64/en-US/Thunderbird%20Setup%20{version}.exe",
+      "company": "Mozilla Corporation",
+      "arguments": "/S",
+      "terms": "https://www.mozilla.org/en-GB/about/legal/terms/thunderbird/"
+    },
+    {
+      "id": "raspberry-pi-imager",
+      "name": "Raspberry Pi Imager*",
+      "publisher": "Raspberry Pi*",
+      "gitHub": "raspberrypi/rpi-imager",
+      "installer": "*imager*.exe",
+      "company": "Raspberry Pi Limited",
+      "arguments": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+      "terms": "https://github.com/raspberrypi/rpi-imager/blob/main/license.txt"
+    },
+    {
+      "id": "obs-studio",
+      "name": "OBS Studio",
+      "publisher": "OBS Project",
+      "gitHub": "obsproject/obs-studio",
+      "installer": "OBS-Studio-*-Windows-x64-Installer.exe",
+      "company": "OBS Project, LLC",
+      "arguments": "/S",
+      "terms": "https://github.com/obsproject/obs-studio/blob/master/COPYING"
+    },
+    {
+      "id": "notepad-plus-plus",
+      "name": "Notepad++ (64-bit x64)",
+      "publisher": "Notepad++ Team",
+      "gitHub": "notepad-plus-plus/notepad-plus-plus",
+      "installer": "npp.*.Installer.x64.exe",
+      "company": "NOTEPAD++",
+      "arguments": "/S",
+      "terms": "https://github.com/notepad-plus-plus/notepad-plus-plus/blob/master/LICENSE"
+    },
+    {
+      "id": "keepassxc",
+      "name": "KeePassXC",
+      "publisher": "KeePassXC Team",
+      "gitHub": "keepassxreboot/keepassxc",
+      "installer": "KeePassXC-*-x64.msi",
+      "company": "DroidMonkey Apps, LLC",
+      "arguments": "",
+      "terms": "https://github.com/keepassxreboot/keepassxc/blob/develop/COPYING"
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice *",
+      "publisher": "The Document Foundation",
+      "versionPage": "https://download.documentfoundation.org/libreoffice/stable/",
+      "versionPattern": "href=\"([\\d.]+)/\"",
+      "installer": "https://download.documentfoundation.org/libreoffice/stable/{version}/win/x86_64/LibreOffice_{version}_Win_x86-64.msi",
+      "company": "The Document Foundation",
+      "terms": "https://www.libreoffice.org/about-us/licenses"
+    }
+  ]
+}

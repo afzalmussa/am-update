@@ -1,7 +1,9 @@
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Threading;
 using AMUpdate.Core.Configuration;
 using AMUpdate.Core.Logging;
+using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
 using AMUpdate.Services;
@@ -56,7 +58,9 @@ public partial class App : Application
 
         // Checking only reads. A program is only updated after the person clicks Update and then says yes.
         var dialogs = new DialogService();
-        IProgramUpdater updater = new WingetUpdater(_log);
+        var http = new HttpClient();
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"AMUpdate/{AppInfo.Version}");
+        IProgramUpdater updater = new ProgramUpdater(new WingetUpdater(_log), new OwnListUpdater(http, _log));
         if (options.DryRun)
         {
             updater = new DryRunUpdater(updater, _log);
@@ -66,6 +70,7 @@ public partial class App : Application
         var checker = new ProgramChecker(
             [new InstalledProgramReader(new WindowsRegistryReader(), _log), new StoreAppReader(_log)],
             new WingetCatalogue(_log),
+            new OnlineAppList(http, _log),
             OwnUpdaters.BuiltIn(),
             _log);
         var programs = new ProgramsViewModel(checker, updater, dialogs, shell, _log);

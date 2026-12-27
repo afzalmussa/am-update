@@ -196,4 +196,22 @@ public class ProgramsViewModelTests
         Assert.False(powerShell.CanUpdate);
         Assert.True(powerShell.HasWebsite);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Offers_to_tell_us_about_programs_nothing_recognised(bool hasEmail)
+    {
+        var shell = new FakeShell { HasEmail = hasEmail };
+        var dialogs = new FakeDialogs();
+        var screen = new ProgramsViewModel(new FakeChecker(), new FakeUpdater(), dialogs, shell, new MemoryLog());
+        await screen.LoadAsync();
+
+        var group = Assert.Single(screen.Groups, g => g.CanTellUs);
+        Assert.Equal(ProgramStatus.CouldNotCheck, group.Status);
+        group.TellUsCommand.Execute(null);
+
+        Assert.Contains("Village%20Accounts%202019", Assert.Single(shell.Opened));
+        Assert.Equal(hasEmail ? 0 : 1, dialogs.Messages.Count);
+    }
 }

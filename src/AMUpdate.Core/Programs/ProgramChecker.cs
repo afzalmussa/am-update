@@ -1,3 +1,4 @@
+using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Logging;
 
 namespace AMUpdate.Core.Programs;
@@ -34,6 +35,9 @@ public sealed record CheckedProgram(InstalledProgram Program, ProgramStatus Stat
 
     /// <summary>winget's exact id, when winget recognised it.</summary>
     public string? WingetId { get; init; }
+
+    /// <summary>Its line on AM Update's own list, when that's where the answer came from.</summary>
+    public AppListEntry? Entry { get; init; }
 }
 
 /// <param name="WingetAnswered">False if winget isn't on the PC or didn't work, so most programs couldn't be checked.</param>
@@ -51,18 +55,20 @@ public interface IProgramChecker
 /// Lists every installed program and gives each one a status. A program nothing recognises is still
 /// listed, as "couldn't check", so nothing goes missing without the person knowing.
 /// </summary>
-public sealed class ProgramChecker(IReadOnlyList<IInstalledPrograms> sources, IWingetCatalogue winget, OwnUpdaters updaters, IAppLog log) : IProgramChecker
+public sealed class ProgramChecker(IReadOnlyList<IInstalledPrograms> sources, IWingetCatalogue winget, IAppListSource ownList, OwnUpdaters updaters, IAppLog log) : IProgramChecker
 {
     public async Task<CheckResult> CheckAsync(CancellationToken cancellationToken = default)
     {
         var programs = await Task.Run(() => sources.SelectMany(s => s.Read()).ToList(), cancellationToken).ConfigureAwait(false);
+        var listing = ownList.ReadAsync(cancellationToken);
         var recognised = await winget.ReadAsync(cancellationToken).ConfigureAwait(false);
-        var result = new CheckResult(Combine(programs, recognised ?? [], updaters), recognised is not null);
+        var list = await listing.ConfigureAwait(false);
+        var result = new CheckResult(Combine(programs, recognised ?? [], list, updaters), recognised is not null);
 
         foreach (var item in result.Programs)
         {
             log.Info($"{item.Status}: {item.Program.Name}, installed {item.Program.Version ?? "unknown"}, latest {item.LatestVersion ?? "unknown"}, can install {item.InstallVersion ?? "none"}, " +
-                     $"winget id {item.WingetId ?? "none"}{(item.Updater is null ? "" : $", updated by {item.Updater}")}, " +
+                     $"winget id {item.WingetId ?? "none"}, own list {item.Entry?.Id ?? "none"}{(item.Updater is null ? "" : $", updated by {item.Updater}")}, " +
                      $"{item.Program.Source}, listed by Windows as {string.Join(" and ", item.Program.Keys)}.");
         }
 
@@ -71,9 +77,9 @@ public sealed class ProgramChecker(IReadOnlyList<IInstalledPrograms> sources, IW
         return result;
     }
 
-    internal static IReadOnlyList<CheckedProgram> Combine(IReadOnlyList<InstalledProgram> programs, IReadOnlyList<WingetProgram> recognised, OwnUpdaters updaters) =>
+    internal static IReadOnlyList<CheckedProgram> Combine(IReadOnlyList<InstalledProgram> programs, IReadOnlyList<WingetProgram> recognised, AppList list, OwnUpdaters updaters) =>
         OncePerProgram(programs, recognised)
-            .Select(p => Check(p, Match(p, recognised), updaters))
+            .Select(p => Check(p, Match(p, recognised), list, updaters))
             .OrderBy(p => p.Status)
             .ThenBy(p => p.Program.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -132,7 +138,7 @@ public sealed class ProgramChecker(IReadOnlyList<IInstalledPrograms> sources, IW
         return name.StartsWith(Maker, StringComparison.OrdinalIgnoreCase) ? name[Maker.Length..] : name;
     }
 
-    private static CheckedProgram Check(InstalledProgram program, WingetProgram? match, OwnUpdaters updaters)
+    private static CheckedProgram Check(InstalledProgram program, WingetProgram? match, AppList list, OwnUpdaters updaters)
     {
         if (updaters.For(program) is { } updater)
         {
@@ -142,6 +148,11 @@ public sealed class ProgramChecker(IReadOnlyList<IInstalledPrograms> sources, IW
         // Drivers have their own rules and their own check, so what winget says about them isn't used.
         if (program.IsDriver || match?.LatestVersion is null)
         {
+            if (!program.IsDriver && list.For(program) is { } entry && FromOwnList(program, entry) is { } answer)
+            {
+                return answer;
+            }
+
             return new CheckedProgram(program, !program.IsDriver && updaters.IsPart(program) ? ProgramStatus.Part : ProgramStatus.CouldNotCheck);
         }
 
@@ -156,6 +167,29 @@ public sealed class ProgramChecker(IReadOnlyList<IInstalledPrograms> sources, IW
             LatestVersion = match.LatestVersion,
             InstallVersion = status == ProgramStatus.UpdateAvailable ? match.InstallVersion : null,
             WingetId = match.Id,
+        };
+    }
+
+    /// <returns>Null if the installed version isn't made of plain numbers, so there's nothing to compare.</returns>
+    private static CheckedProgram? FromOwnList(InstalledProgram program, AppListEntry entry)
+    {
+        var order = VersionOrder.Compare(program.Version, entry.Version);
+        if (program.Version is not null && order is null)
+        {
+            return null;
+        }
+
+        var status = order switch
+        {
+            null => ProgramStatus.VersionUnknown,
+            < 0 => ProgramStatus.UpdateAvailable,
+            _ => ProgramStatus.UpToDate,
+        };
+        return new CheckedProgram(program, status)
+        {
+            LatestVersion = entry.Version,
+            InstallVersion = status == ProgramStatus.UpdateAvailable ? entry.Version : null,
+            Entry = entry,
         };
     }
 

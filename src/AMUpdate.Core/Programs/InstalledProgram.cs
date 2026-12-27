@@ -27,6 +27,12 @@ public sealed record InstalledProgram(string Name, string? Publisher, string? Ve
     /// <summary>The maker's website, as the program gave it to Windows. Always https.</summary>
     public string? Website { get; init; }
 
+    /// <summary>The program's own file, when it told Windows where that is. Used to see which company signed it.</summary>
+    public string? MainFile { get; init; }
+
+    /// <summary>True if it's in Windows' list of 32-bit programs.</summary>
+    public bool Is32Bit { get; init; }
+
     /// <summary>A driver or a tool for one of the PC's own parts, such as graphics or sound.</summary>
     public bool IsDriver { get; init; }
 }

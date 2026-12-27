@@ -32,3 +32,14 @@ Get the latest build from the **Actions** tab: open the newest "Build and test" 
 8. **Close while updating.** Click X during an update. AM Update asks first.
 9. **Check again.** The updated programs move to **Up to date**.
 10. **Test mode.** Run `AMUpdate.exe --dry-run` and update something. It says it was updated, but the program is still the old version.
+
+## Version 0.3 (phase 3): AM Update's own list
+
+The list is only published once the signing key is set up (see [docs/releasing.md](docs/releasing.md)). Before that, the log says the list couldn't be used and everything else works as before.
+
+1. **The list is read.** After a check, **View log** has a line saying how many programs are on AM Update's own list and the day it was made.
+2. **Firefox.** If winget didn't recognise Firefox before, it now has an answer. The log says "own list firefox-en-gb" or "firefox-en-us" next to it.
+3. **Update from the list.** If one of those has an update, update it. The download comes from the maker, Windows may ask for permission, and the program opens afterwards with your bookmarks and settings still there.
+4. **Tell AM Software.** Under **Couldn't check**, click the button. Your email program opens with the names filled in, addressed to contact@amsoftware.uk. Nothing is sent until you press Send. Drivers aren't in it.
+5. **No email program.** On a PC without one, it explains how to email us instead.
+6. **No internet.** With Wi-Fi off, the check still finishes.

@@ -16,6 +16,7 @@
     { "updater": "the EA app", "publishers": ["Electronic Arts", "Electronic Arts, Inc."] },
     { "updater": "Battle.net", "publishers": ["Blizzard Entertainment"] },
     { "updater": "GOG Galaxy", "publishers": ["GOG.com"] },
+    { "updater": "its own launcher", "nameStarts": ["FINAL FANTASY XIV", "MTG Arena", "Magic: The Gathering Arena"] },
     { "updater": "Riot Client", "publishers": ["Riot Games, Inc", "Riot Games, Inc."] },
     {
       "updater": "Microsoft 365",
