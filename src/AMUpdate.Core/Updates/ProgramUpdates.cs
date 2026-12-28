@@ -44,6 +44,12 @@ public enum UpdateOutcome
     /// <summary>The person stopped waiting for the installer, so nobody knows whether it finished.</summary>
     LeftRunning,
 
+    /// <summary>An earlier installer was in the way and has been let go of, so this one can start now.</summary>
+    WayCleared,
+
+    /// <summary>Nothing was installed, because winget is still busy with an earlier installer.</summary>
+    Blocked,
+
     Failed,
 }
 
@@ -61,7 +67,8 @@ public enum UpdateStage
 }
 
 /// <param name="Percent">How far the stage has got, or null if it doesn't say.</param>
-public sealed record UpdateProgress(UpdateStage Stage, int? Percent = null);
+/// <param name="Behind">While it's waiting, the program whose installer has to finish first.</param>
+public sealed record UpdateProgress(UpdateStage Stage, int? Percent = null, string? Behind = null);
 
 /// <summary>What will be installed, looked up just before the person is asked.</summary>
 /// <param name="TermsAddress">The maker's terms, when the catalogue has a link to them.</param>
@@ -76,7 +83,10 @@ public interface IProgramUpdater
 
     /// <summary>Downloads and installs it. An installer is never closed, because stopping half way can leave a program broken.</summary>
     /// <param name="cancellationToken">Stops the download. Does nothing once the installer is running.</param>
-    /// <param name="leave">Stops waiting for the installer, for when it's stuck. The installer itself carries on.</param>
+    /// <param name="leave">
+    /// Stops waiting for the installer, for when it's stuck. The installer itself carries on. If this one is still waiting for
+    /// an earlier installer, that's the one that's let go of, and the answer is <see cref="UpdateOutcome.WayCleared"/>.
+    /// </param>
     Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default, CancellationToken leave = default);
 }
 

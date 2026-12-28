@@ -1,4 +1,7 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using AMUpdate.Core.OwnList;
 using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
@@ -68,6 +71,90 @@ public class RealUpdateTests(ITestOutputHelper output)
             await UpdateAsync(updater, chosen[1]);
         });
     }
+
+    /// <summary>
+    /// AMUPDATE_REAL_STUCK is a winget id. It starts updating it, freezes its installer and ends without waiting, as if AM
+    /// Update had been closed with a stuck installer. The next test has to run after this one, in a new process.
+    /// </summary>
+    [Fact]
+    public async Task Leaves_a_stuck_installer_behind_for_real()
+    {
+        if (Setting("AMUPDATE_REAL_STUCK") is not { } id)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var program = (await Checker().CheckAsync()).Programs.First(p => p.InstallVersion is not null && p.WingetId == id);
+            var updater = new WingetUpdater(_log);
+            var offer = await updater.PrepareAsync(program);
+            Assert.NotNull(offer);
+            var seen = Process.GetProcesses().Select(p => p.Id).ToHashSet();
+            _ = updater.UpdateAsync(offer, new Steps([]));
+
+            var maker = id.Split('.')[0];
+            for (var end = DateTime.UtcNow.AddMinutes(2); DateTime.UtcNow < end; await Task.Delay(50))
+            {
+                foreach (var installer in Process.GetProcesses().Where(p => seen.Add(p.Id)))
+                {
+                    var path = PathOf(installer);
+                    _log.Lines.Add($"Started: {installer.ProcessName}, {path}.");
+                    if (path?.Contains(maker, StringComparison.OrdinalIgnoreCase) != true)
+                    {
+                        continue;
+                    }
+
+                    Assert.Equal(0, NtSuspendProcess(installer.Handle));
+                    _log.Lines.Add($"Froze {installer.ProcessName}.");
+                    return;
+                }
+            }
+
+            Assert.Fail("The installer never started.");
+        });
+    }
+
+    /// <summary>AMUPDATE_REAL_AFTER is a winget id to update while the frozen installer from the test above is in the way.</summary>
+    [Fact]
+    public async Task Clears_a_stuck_installer_from_an_earlier_run_for_real()
+    {
+        if (Setting("AMUPDATE_REAL_AFTER") is not { } id)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var program = (await Checker().CheckAsync()).Programs.First(p => p.InstallVersion is not null && p.WingetId == id);
+            var updater = new WingetUpdater(_log);
+            var offer = await updater.PrepareAsync(program);
+            Assert.NotNull(offer);
+
+            using var leave = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var steps = new List<UpdateProgress>();
+            var result = await updater.UpdateAsync(offer, new Steps(steps), CancellationToken.None, leave.Token);
+            Assert.Contains(steps, s => s.Behind is not null);
+            Assert.Equal(UpdateOutcome.WayCleared, result.Outcome);
+
+            await UpdateAsync(updater, program);
+        });
+    }
+
+    private static string? PathOf(Process process)
+    {
+        try
+        {
+            return process.MainModule?.FileName;
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    [DllImport("ntdll.dll")]
+    private static extern int NtSuspendProcess(IntPtr process);
 
     /// <summary>
     /// AMUPDATE_REAL_LIST is a signed list, AMUPDATE_REAL_LIST_KEY its public key, and AMUPDATE_REAL_LIST_IDS the

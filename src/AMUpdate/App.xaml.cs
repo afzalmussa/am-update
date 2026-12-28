@@ -168,7 +168,10 @@ public partial class App : Application
             if (programs.IsUpdating && !dialogs.Confirm(UpdateText.CloseHeading, UpdateText.Close, UpdateText.CloseYes, UpdateText.CloseNo))
             {
                 args.Cancel = true;
+                return;
             }
+
+            programs.LetGo();
         };
         window.ContentRendered += async (_, _) => await Task.WhenAll(viewModel.CheckLicenceInBackground(), programs.LoadAsync(), drivers.LoadAsync(), proTab.LoadAsync());
         window.Show();

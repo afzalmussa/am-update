@@ -27,10 +27,14 @@ public static class UpdateText
 
     public const string Leave = "Stop waiting";
 
+    /// <summary>Shown when an earlier installer has to finish first, such as one left open when AM Update was closed.</summary>
+    public static string Behind(string name) =>
+        $"An earlier installer, for {name}, has to finish first. Look on the taskbar for its window. If it's stuck, click \"{Leave}\" and this one goes ahead.";
+
     public const string CloseHeading = "Close while an update is running?";
 
     public const string Close =
-        "An update hasn't finished. If you close AM Update now, it may still carry on in the background, but you won't see whether it worked. It's better to wait.";
+        "An update hasn't finished. If you close AM Update now, a download stops, but an installer that's running carries on and you won't see whether it worked. It's better to wait.";
 
     public const string CloseYes = "Close anyway";
 
@@ -55,6 +59,7 @@ public static class UpdateText
         { Stage: UpdateStage.Downloading, Percent: { } percent } => $"Downloading, {percent}% done.",
         { Stage: UpdateStage.Downloading } => "Downloading.",
         { Stage: UpdateStage.Installing } => "Installing. Windows may ask for your permission.",
+        { Behind: { } name } => Behind(name),
         _ => "Getting ready.",
     };
 
@@ -74,6 +79,8 @@ public static class UpdateText
         UpdateOutcome.WrongFile => "Not updated. The downloaded file wasn't exactly the one AM Update expected, so AM Update didn't open it. This often fixes itself within a day.",
         UpdateOutcome.OtherCompany => "Not updated. The new version is signed by a different company from your copy, so AM Update didn't open it. Check the maker's website to see if that's expected.",
         UpdateOutcome.LeftRunning => "AM Update stopped waiting for its installer, so it may not have finished. If the installer has a window open, finish it or close it, then click Check again.",
+        UpdateOutcome.WayCleared => "Not updated yet. An earlier installer was in the way, and AM Update has stopped waiting for it. Try again.",
+        UpdateOutcome.Blocked => "Not updated, because an earlier installer still hasn't finished. Restart your PC, then try again. Your copy is unchanged.",
         UpdateOutcome.Failed => "Not updated. The installer didn't finish. The details are in the log.",
         _ => throw new ArgumentOutOfRangeException(nameof(result)),
     };

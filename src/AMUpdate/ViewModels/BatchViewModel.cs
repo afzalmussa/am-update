@@ -17,6 +17,7 @@ public sealed partial class BatchViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly IAppLog _log;
     private CancellationTokenSource? _stop;
+    private string _working = "";
 
     public BatchViewModel(ProgramsViewModel programs, DriversViewModel drivers, ProTools pro, InstallTurn turn, IDialogService dialogs, IAppLog log)
     {
@@ -99,7 +100,7 @@ public sealed partial class BatchViewModel : ObservableObject
     {
         _log.Info("The person asked to stop after this one.");
         _stop?.Cancel();
-        StatusText = ProText.StoppingAfter;
+        StatusText = _working = ProText.StoppingAfter;
         ShowSlow();
         StopCommand.NotifyCanExecuteChanged();
     }
@@ -110,13 +111,9 @@ public sealed partial class BatchViewModel : ObservableObject
     private void ShowSlow()
     {
         OnPropertyChanged(nameof(CanLeave));
-        if (CanLeave)
+        if (IsRunning)
         {
-            StatusText = $"{StatusText} {UpdateText.Slow}";
-        }
-        else if (IsRunning)
-        {
-            StatusText = StatusText.Replace(" " + UpdateText.Slow, "", StringComparison.Ordinal);
+            StatusText = _programs.SlowProgram is { } slow ? $"{_working} {slow.SlowText}" : _working;
         }
     }
 
@@ -131,6 +128,7 @@ public sealed partial class BatchViewModel : ObservableObject
 
         _log.Info($"Updating {programs.Count} programs and {drivers.Count} drivers in one go.");
         using var stop = _stop = new CancellationTokenSource();
+        _working = "";
         IsRunning = true;
         var total = programs.Count + drivers.Count;
         var number = 0;
@@ -163,7 +161,7 @@ public sealed partial class BatchViewModel : ObservableObject
             number++;
             if (!stop.IsCancellationRequested)
             {
-                StatusText = ProText.Working(number, total, name);
+                StatusText = _working = ProText.Working(number, total, name);
             }
         }
     }

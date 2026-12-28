@@ -16,6 +16,7 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
 {
     private CheckResult? _result;
     private bool _isOutOfDate;
+    private ProgramViewModel? _running;
 
     public ObservableCollection<ProgramGroupViewModel> Groups { get; } = [];
 
@@ -32,6 +33,9 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
 
     /// <summary>How long an installer can run, or wait for the one before it, before the person is told it may be waiting for them.</summary>
     internal TimeSpan LongWait { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>The same when it's waiting for an installer from earlier, which is more likely to be stuck.</summary>
+    internal TimeSpan ShortWait { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>The program whose installer seems stuck, if there is one.</summary>
     [ObservableProperty]
@@ -238,10 +242,18 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
 
     private async Task<bool> InstallAsync(ProgramViewModel program, UpdateOffer offer)
     {
-        using var stop = new CancellationTokenSource();
-        using var leave = new CancellationTokenSource();
-        program.Start(UpdateText.Progress(new UpdateProgress(UpdateStage.Waiting)), stop, leave);
-        var result = await updater.UpdateAsync(offer, new Progress<UpdateProgress>(program.Show), stop.Token, leave.Token);
+        UpdateResult result;
+        do
+        {
+            using var stop = new CancellationTokenSource();
+            using var leave = new CancellationTokenSource();
+            _running = program;
+            program.Start(UpdateText.Progress(new UpdateProgress(UpdateStage.Waiting)), stop, leave);
+            result = await updater.UpdateAsync(offer, new Progress<UpdateProgress>(program.Show), stop.Token, leave.Token);
+        }
+        while (result.Outcome == UpdateOutcome.WayCleared);
+
+        _running = null;
         program.Finish(UpdateText.Result(offer, result), result.IsGood);
         if (result.Outcome != UpdateOutcome.Cancelled)
         {
@@ -266,9 +278,15 @@ public sealed partial class ProgramsViewModel(IProgramChecker checker, IProgramU
         return true;
     }
 
+    /// <summary>
+    /// Call when the window closes. winget runs on its own, so without this it would go on waiting for a stuck installer, and
+    /// nothing else could be installed the next time AM Update is opened.
+    /// </summary>
+    public void LetGo() => _running?.LetGo();
+
     internal void TakingLong(ProgramViewModel program)
     {
-        log.Info($"{program.Name}: no change for {LongWait.TotalMinutes:0.#} minutes. The person was told to look for a waiting window.");
+        log.Info($"{program.Name}: this is taking a while, so the person was offered to stop waiting.");
         SlowProgram = program;
     }
 
@@ -319,7 +337,7 @@ public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewMo
 {
     private CancellationTokenSource? _stop;
     private CancellationTokenSource? _leave;
-    private UpdateStage _stage;
+    private UpdateProgress _step = new(UpdateStage.Waiting);
 
     public CheckedProgram Item { get; } = item;
 
@@ -355,6 +373,9 @@ public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewMo
     /// <summary>Offered when an installer has been running for a while. It isn't closed, only left to itself.</summary>
     [ObservableProperty]
     private bool _canLeave;
+
+    /// <summary>What to do about it when it seems stuck.</summary>
+    public string SlowText => _step.Behind is { } name ? UpdateText.Behind(name) : UpdateText.Slow;
 
     public string LeaveText => UpdateText.Leave;
 
@@ -431,13 +452,15 @@ public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewMo
 
     internal void Start(string text, CancellationTokenSource? stop = null, CancellationTokenSource? leave = null)
     {
-        (_stop, _leave, _stage) = (stop, leave, UpdateStage.Waiting);
+        (_stop, _leave, _step) = (stop, leave, new(UpdateStage.Waiting));
         IsRunning = true;
         IsPercentKnown = false;
         ProgressText = text;
+        CanLeave = false;
+        screen.SlowProgram = null;
         if (leave is not null)
         {
-            _ = WatchAsync(leave, _stage);
+            _ = WatchAsync(leave, _step);
         }
     }
 
@@ -445,7 +468,7 @@ public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewMo
     {
         // Progress can arrive just after the result, and the result matters more. winget also says more than once that
         // it's waiting or installing, which mustn't replace what the person was told since.
-        if (!IsRunning || (progress.Stage == _stage && _stage != UpdateStage.Downloading))
+        if (!IsRunning || progress == _step)
         {
             return;
         }
@@ -454,32 +477,36 @@ public sealed partial class ProgramViewModel(CheckedProgram item, ProgramsViewMo
         CanStop = progress.Stage == UpdateStage.Downloading && _stop is { IsCancellationRequested: false };
         IsPercentKnown = progress.Percent is not null;
         Percent = progress.Percent ?? 0;
-        if (progress.Stage == _stage)
+        var isSameStep = progress.Stage == _step.Stage && progress.Behind == _step.Behind;
+        _step = progress;
+        if (isSameStep)
         {
             return;
         }
 
         // It has moved on, so it isn't stuck. A download shows how far it has got and has its own Stop button.
-        _stage = progress.Stage;
         CanLeave = false;
         screen.SlowProgram = null;
-        if (_stage != UpdateStage.Downloading && _leave is { } leave)
+        if (progress.Stage != UpdateStage.Downloading && _leave is { } leave)
         {
-            _ = WatchAsync(leave, _stage);
+            _ = WatchAsync(leave, progress);
         }
     }
 
     /// <summary>winget can also wait before the download, for an installer it's still busy with.</summary>
-    private async Task WatchAsync(CancellationTokenSource leave, UpdateStage stage)
+    private async Task WatchAsync(CancellationTokenSource leave, UpdateProgress step)
     {
-        await Task.Delay(screen.LongWait);
-        if (IsRunning && leave == _leave && stage == _stage && !leave.IsCancellationRequested)
+        await Task.Delay(step.Behind is null ? screen.LongWait : screen.ShortWait);
+        if (IsRunning && leave == _leave && step == _step && !leave.IsCancellationRequested)
         {
-            ProgressText = UpdateText.Slow;
+            ProgressText = SlowText;
             CanLeave = true;
             screen.TakingLong(this);
         }
     }
+
+    /// <summary>Stops a download, or leaves an installer that's running to itself.</summary>
+    internal void LetGo() => (_step.Stage == UpdateStage.Installing ? _leave : _stop)?.Cancel();
 
     internal void Finish(string text, bool isDone)
     {

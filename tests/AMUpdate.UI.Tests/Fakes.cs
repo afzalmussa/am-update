@@ -130,6 +130,12 @@ internal sealed class FakeUpdater : IProgramUpdater
             catch (OperationCanceledException) when (leave.IsCancellationRequested)
             {
                 Gate = null;
+                if (Step.Behind is not null)
+                {
+                    Step = new(UpdateStage.Downloading, 40);
+                    return new UpdateResult(UpdateOutcome.WayCleared);
+                }
+
                 return new UpdateResult(UpdateOutcome.LeftRunning);
             }
             catch (OperationCanceledException)

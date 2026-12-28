@@ -4,6 +4,7 @@ using AMUpdate.Core.Programs;
 using AMUpdate.Core.Updates;
 using AMUpdate.Windows.Programs;
 using Microsoft.Management.Deployment;
+using Windows.Foundation;
 
 namespace AMUpdate.Windows.Updates;
 
@@ -85,8 +86,13 @@ public sealed class WingetUpdater(IAppLog log) : IProgramUpdater
         // The person was told that installing means agreeing to the maker's terms, with a link to them.
         options.AcceptPackageAgreements = true;
 
-        var operation = session.Manager.UpgradePackageAsync(package, options);
         var name = offer.Program.Program.Name;
+        if (await WaitForEarlierAsync(session, name, progress, cancellationToken, leave).ConfigureAwait(false) is { } instead)
+        {
+            return new UpdateResult(instead);
+        }
+
+        var operation = session.Manager.UpgradePackageAsync(package, options);
         var stage = UpdateStage.Waiting;
         operation.Progress = (_, step) =>
         {
@@ -122,6 +128,12 @@ public sealed class WingetUpdater(IAppLog log) : IProgramUpdater
             var letGo = await Task.WhenAny(running, Task.Delay(LetGo, CancellationToken.None)).ConfigureAwait(false) == running;
             if (!running.IsCompletedSuccessfully)
             {
+                if (stage == UpdateStage.Waiting)
+                {
+                    log.Info($"{name}: never started, because winget was busy.");
+                    return new UpdateResult(UpdateOutcome.Blocked);
+                }
+
                 log.Info($"{name}: the person stopped waiting for the installer. winget {(letGo ? "has let go of it" : "is still waiting for it")}.");
                 return new UpdateResult(UpdateOutcome.LeftRunning);
             }
@@ -140,6 +152,69 @@ public sealed class WingetUpdater(IAppLog log) : IProgramUpdater
 
         log.Info($"winget said {answer.Status}, 0x{unchecked((uint)(answer.ExtendedErrorCode?.HResult ?? 0)):X8}, installer code {answer.InstallerErrorCode}, restart {(answer.RebootRequired ? "needed" : "not needed")}.");
         return Meaning(answer);
+    }
+
+    /// <summary>
+    /// winget runs one installer at a time, in a program of its own that carries on after AM Update closes. So one that got
+    /// stuck earlier holds up everything after it until it's finished or let go of.
+    /// </summary>
+    /// <returns>Null when nothing is in the way, or why this one can't start.</returns>
+    private async Task<UpdateOutcome?> WaitForEarlierAsync(
+        WingetSession session, string name, IProgress<UpdateProgress> progress, CancellationToken cancellationToken, CancellationToken leave)
+    {
+        // winget can take a moment to forget an install that has just finished, and that isn't worth mentioning.
+        if (session.Unfinished().Count > 0)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
+        }
+
+        string? before = null;
+        while (session.Unfinished() is { Count: > 0 } earlier)
+        {
+            var first = earlier[0].Name;
+            if (first != before)
+            {
+                log.Info($"{name}: waiting, because winget is still busy with {string.Join(", ", earlier.Select(p => p.Name))}.");
+                progress.Report(new UpdateProgress(UpdateStage.Waiting, Behind: first));
+                before = first;
+            }
+
+            if (leave.IsCancellationRequested)
+            {
+                return await LetGoAsync(session, earlier).ConfigureAwait(false) ? UpdateOutcome.WayCleared : UpdateOutcome.Blocked;
+            }
+
+            using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, leave);
+            await Task.Delay(TimeSpan.FromSeconds(1), either.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return null;
+    }
+
+    private async Task<bool> LetGoAsync(WingetSession session, IReadOnlyList<CatalogPackage> earlier)
+    {
+        var installs = earlier.Select(session.Follow).OfType<IAsyncOperationWithProgress<InstallResult, InstallProgress>>().ToList();
+
+        // winget only notices a cancel once it has started following the install.
+        await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+        foreach (var install in installs.Where(i => i.Status == AsyncStatus.Started))
+        {
+            install.Cancel();
+        }
+
+        var names = string.Join(", ", earlier.Select(p => p.Name));
+        for (var end = DateTime.UtcNow + LetGo; DateTime.UtcNow < end; await Task.Delay(TimeSpan.FromMilliseconds(500)).ConfigureAwait(false))
+        {
+            if (session.Unfinished().Count == 0)
+            {
+                log.Info($"The person stopped waiting for {names}. winget has let go.");
+                return true;
+            }
+        }
+
+        log.Warning($"The person stopped waiting for {names}, but winget is still busy with it.");
+        return false;
     }
 
     private static UpdateResult Meaning(InstallResult answer)
