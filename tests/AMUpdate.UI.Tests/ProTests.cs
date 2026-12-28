@@ -102,6 +102,43 @@ public class ProTests
     });
 
     [Fact]
+    public Task An_earlier_installer_in_the_way_is_named_and_can_be_let_go() => Run(true, async s =>
+    {
+        s.Programs.ShortWait = TimeSpan.FromMilliseconds(100);
+        s.Updater.Step = new(UpdateStage.Waiting, Behind: "qBittorrent");
+        s.Updater.Gate = new TaskCompletionSource();
+        var program = s.Programs.Groups[0].Programs[0];
+        var updating = s.Batch.UpdateProgramsCommand.ExecuteAsync(null);
+        await Task.Delay(400);
+        Assert.Equal(UpdateText.Behind("qBittorrent"), program.ProgressText);
+        Assert.Equal("Updating 1 of 2: 7-Zip 24.08 (x64). " + UpdateText.Behind("qBittorrent"), s.Batch.StatusText);
+        Assert.True(s.Batch.CanLeave);
+
+        // The one that was waiting goes ahead, instead of being passed over.
+        s.Batch.LeaveCommand.Execute(null);
+        await updating;
+        Assert.Equal("Updated to 25.01.", program.ProgressText);
+        Assert.Equal(["7-Zip 24.08 (x64)", "7-Zip 24.08 (x64)", "VLC media player"], s.Updater.Updated);
+        Assert.Equal("Finished. 2 updates installed.", s.Batch.StatusText);
+    });
+
+    [Theory]
+    [InlineData(UpdateStage.Downloading, UpdateOutcome.Cancelled)]
+    [InlineData(UpdateStage.Installing, UpdateOutcome.LeftRunning)]
+    public Task Closing_lets_go_of_what_is_running(UpdateStage stage, UpdateOutcome expected) => Run(false, async s =>
+    {
+        s.Updater.Step = new(stage);
+        s.Updater.Gate = new TaskCompletionSource();
+        var program = s.Programs.Groups[0].Programs[0];
+        var updating = program.UpdateCommand.ExecuteAsync(null);
+        await Task.Delay(100);
+        s.Programs.LetGo();
+        await updating;
+        Assert.Equal(UpdateText.Result(new UpdateOffer(program.Item, "25.01"), new UpdateResult(expected)), program.ProgressText);
+        s.Programs.LetGo();
+    });
+
+    [Fact]
     public Task Nothing_happens_if_the_answer_is_no() => Run(true, async s =>
     {
         s.Dialogs.Answer = false;

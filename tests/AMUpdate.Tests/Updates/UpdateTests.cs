@@ -37,6 +37,8 @@ public class UpdateTests
     [Fact]
     public void Every_result_has_words_and_a_failure_never_sounds_like_success()
     {
+        Assert.True(WordingRules.Passes(UpdateText.Behind("qBittorrent")));
+        Assert.True(WordingRules.Passes(UpdateText.Slow));
         var offer = new UpdateOffer(Vlc, "3.0.21");
         foreach (var result in Enum.GetValues<UpdateOutcome>().Select(o => new UpdateResult(o)))
         {

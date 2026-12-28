@@ -2,6 +2,11 @@
 
 Paste the section for the version you're releasing into the GitHub release.
 
+## 1.0.2
+
+- **An installer left over from earlier no longer blocks everything after it.** If one got stuck and AM Update was closed, every update after that waited for it without saying why. AM Update now names the installer that's in the way, and **Stop waiting** clears it so the update you asked for goes ahead.
+- **Closing AM Update part way** no longer leaves a stuck installer in the way next time.
+
 ## 1.0.1
 
 Fixes for updating several programs in one go.

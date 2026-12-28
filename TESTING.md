@@ -125,3 +125,8 @@ Do these on a PC you can afford to spend an evening on, with anything important 
 3. **A slow installer.** Update something big. If the message appears, ignore it: the update still finishes and says so.
 4. **Android Studio,** if you have it, is under **Updated by something else**.
 5. **The log** says when each download and installer started.
+
+## Version 1.0.2: an installer left over from earlier
+
+1. **Close with one stuck.** Do step 1 for version 1.0.1, leave qBittorrent's message box open and close AM Update. Open it again and update something else. It goes straight in.
+2. **One that's really in the way.** Start a big update in a terminal app that uses winget in the background, such as UniGetUI, and update something in AM Update meanwhile. It says which program it's waiting for. After about ten seconds **Stop waiting** appears.

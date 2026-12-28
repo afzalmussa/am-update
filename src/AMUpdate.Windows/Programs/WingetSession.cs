@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using AMUpdate.Core.Logging;
 using Microsoft.Management.Deployment;
+using Windows.Foundation;
 using WinRT;
 
 namespace AMUpdate.Windows.Programs;
@@ -11,10 +12,12 @@ internal sealed class WingetSession : IDisposable
     private const string CatalogueName = "winget";
 
     private readonly WingetDescription _description;
+    private readonly PackageCatalogInfo _catalogue;
 
-    private WingetSession(WingetDescription description, PackageManager manager, PackageCatalog installed)
+    private WingetSession(WingetDescription description, PackageManager manager, PackageCatalogInfo catalogue, PackageCatalog installed)
     {
         _description = description;
+        _catalogue = catalogue;
         Manager = manager;
         Installed = installed;
     }
@@ -56,7 +59,7 @@ internal sealed class WingetSession : IDisposable
                 return null;
             }
 
-            return new WingetSession(description, manager, connection.PackageCatalog);
+            return new WingetSession(description, manager, catalogue.Info, connection.PackageCatalog);
         }
         catch
         {
@@ -82,6 +85,31 @@ internal sealed class WingetSession : IDisposable
 
         return InOrder(answer.Matches);
     }
+
+    /// <summary>
+    /// What winget is installing now or has queued, for any app. winget runs on its own, so this includes an installer that
+    /// was still open when AM Update was last closed.
+    /// </summary>
+    public IReadOnlyList<CatalogPackage> Unfinished()
+    {
+        var connection = Manager.GetLocalPackageCatalog(LocalPackageCatalog.InstallingPackages).Connect();
+        if (connection.Status != ConnectResultStatus.Ok)
+        {
+            return [];
+        }
+
+        var filter = WingetFactory.CreateFilter();
+        filter.Field = PackageMatchField.Id;
+        filter.Option = PackageFieldMatchOption.StartsWithCaseInsensitive;
+        filter.Value = "";
+        var search = WingetFactory.CreateFindOptions();
+        search.Filters.Add(filter);
+        return InOrder(connection.PackageCatalog.FindPackages(search).Matches).Select(m => m.CatalogPackage).ToList();
+    }
+
+    /// <summary>An install that's already going on. Cancelling it makes winget stop waiting, but doesn't close the installer.</summary>
+    /// <returns>Null if winget isn't installing it any more.</returns>
+    public IAsyncOperationWithProgress<InstallResult, InstallProgress>? Follow(CatalogPackage package) => Manager.GetInstallProgress(package, _catalogue);
 
     /// <summary>winget's lists of its own objects can only be read by position. A foreach over one fails.</summary>
     public static IReadOnlyList<T> InOrder<T>(IReadOnlyList<T> list)

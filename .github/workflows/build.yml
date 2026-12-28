@@ -105,13 +105,25 @@ jobs:
           dotnet run --project tools/AMUpdate.AppList -c Release -- data/app-list-rules.json $env:AMUPDATE_REAL_LIST
           dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Installs" --logger "console;verbosity=detailed"
 
+      # Freezes an installer and ends, as if AM Update had been closed while it was stuck. Then updates something else in a
+      # new process, which has to name the frozen one, let go of it and carry on.
+      - name: Clear a stuck installer from an earlier run
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          AMUPDATE_REAL_STUCK: LLVM.LLVM
+          AMUPDATE_REAL_AFTER: ImageMagick.ImageMagick
+        run: |
+          dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Leaves" --logger "console;verbosity=detailed"
+          dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Clears" --logger "console;verbosity=detailed"
+
       # Starts an update, stops waiting for its installer and updates something else, to show that a stuck one
-      # doesn't hold up the rest. LLVM has the same kind of installer as qBittorrent.
+      # doesn't hold up the rest.
       - name: Stop waiting for an installer
         continue-on-error: true
         timeout-minutes: 8
         env:
-          AMUPDATE_REAL_LEAVE: LLVM.LLVM,JRSoftware.InnoSetup
+          AMUPDATE_REAL_LEAVE: ShiningLight.OpenSSL.Dev,JRSoftware.InnoSetup
         run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Stops" --logger "console;verbosity=detailed"
 
       - name: Read Dell's and Lenovo's lists
