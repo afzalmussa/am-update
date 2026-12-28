@@ -40,6 +40,36 @@ public class RealUpdateTests(ITestOutputHelper output)
     }
 
     /// <summary>
+    /// AMUPDATE_REAL_LEAVE is two winget ids. It starts updating the first and stops waiting for it, then updates the
+    /// second. winget runs one installer at a time, so it has to let go of the first. The first needs an ordinary
+    /// installer, because winget can't let go of Windows' own kind (.msi) until it finishes.
+    /// </summary>
+    [Fact]
+    public async Task Stops_waiting_for_an_installer_for_real()
+    {
+        if (Setting("AMUPDATE_REAL_LEAVE") is not { } ids)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var programs = (await Checker().CheckAsync()).Programs;
+            var chosen = ids.Split(',').Select(id => programs.First(p => p.InstallVersion is not null && p.WingetId == id)).ToList();
+            var updater = new WingetUpdater(_log);
+            var offer = await updater.PrepareAsync(chosen[0]);
+            Assert.NotNull(offer);
+
+            using var leave = new CancellationTokenSource();
+            var result = await updater.UpdateAsync(offer, new LeaveOnceInstalling(leave), CancellationToken.None, leave.Token);
+            Assert.Equal(UpdateOutcome.LeftRunning, result.Outcome);
+            Assert.Contains(_log.Lines, l => l.Contains("winget has let go of it", StringComparison.Ordinal));
+
+            await UpdateAsync(updater, chosen[1]);
+        });
+    }
+
+    /// <summary>
     /// AMUPDATE_REAL_LIST is a signed list, AMUPDATE_REAL_LIST_KEY its public key, and AMUPDATE_REAL_LIST_IDS the
     /// programs from it that may be installed.
     /// </summary>
@@ -117,6 +147,17 @@ public class RealUpdateTests(ITestOutputHelper output)
     private sealed class NoList : IAppListSource
     {
         public Task<AppList> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(AppList.Empty);
+    }
+
+    private sealed class LeaveOnceInstalling(CancellationTokenSource leave) : IProgress<UpdateProgress>
+    {
+        public void Report(UpdateProgress value)
+        {
+            if (value.Stage == UpdateStage.Installing)
+            {
+                leave.CancelAfter(TimeSpan.FromSeconds(1));
+            }
+        }
     }
 
     private sealed class Steps(List<UpdateProgress> steps) : IProgress<UpdateProgress>

@@ -10,6 +10,7 @@ public class OwnUpdatersTests
     [InlineData("Stardew Valley", "ConcernedApe", "Steam App 413150", "Steam")]
     [InlineData("Microsoft 365 - en-gb", "Microsoft Corporation", "O365HomePremRetail - en-gb", "Microsoft 365")]
     [InlineData("Adobe Photoshop 2026", "Adobe Inc.", "PHSP_27_0", "Adobe Creative Cloud")]
+    [InlineData("Android Studio", "Google LLC", "Android Studio", "its own Help menu, under Check for Updates")]
     [InlineData("Diablo IV", "Blizzard Entertainment", "Diablo IV", "Battle.net")]
     public void Knows_what_updates_common_programs(string name, string publisher, string key, string expected) =>
         Assert.Equal(expected, BuiltIn.For(new InstalledProgram(name, publisher, "1.0") { Keys = [key] }));

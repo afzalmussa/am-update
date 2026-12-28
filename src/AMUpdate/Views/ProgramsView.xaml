@@ -26,6 +26,10 @@
                             Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0"
                             Command="{Binding StopCommand}"
                             Visibility="{Binding CanStop, Converter={StaticResource BoolToVisibility}}" />
+                    <Button DockPanel.Dock="Right" Content="{Binding LeaveText}" AutomationProperties.Name="{Binding LeaveName}"
+                            Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Margin="16,0,0,0"
+                            Command="{Binding LeaveCommand}"
+                            Visibility="{Binding CanLeave, Converter={StaticResource BoolToVisibility}}" />
                     <Button DockPanel.Dock="Right" Content="{Binding WebsiteText}" AutomationProperties.Name="{Binding WebsiteName}"
                             Style="{StaticResource LinkButton}" VerticalAlignment="Center" Margin="16,0,0,0"
                             Command="{Binding OpenWebsiteCommand}"

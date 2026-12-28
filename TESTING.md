@@ -113,7 +113,15 @@ Do these on a PC you can afford to spend an evening on, with anything important 
 
 ## Version 1.0 (phase 9): the first release
 
-1. **The checks at the top of [docs/releasing.md](docs/releasing.md).** They come first, because the driver installs have never been tried on a real PC.
+1. **The checks at the top of [docs/releasing.md](docs/releasing.md).** They come first, because the automated tests can't install a driver or use a real licence key.
 2. **Everything above once more** with the exe from the latest build of `main`.
 3. **After the release is published,** download `AMUpdate.exe` with the link in the README. The version at the bottom right says 1.0.0.
 4. **Weekly check after updating.** If the weekly check was on in an earlier version, open 1.0.0 once. The log says the weekly check will use 1.0.0 from now on.
+
+## Version 1.0.1: installers that get stuck
+
+1. **A stuck installer.** With Pro, tick qBittorrent (an older version) and one more program, and start them. Say no when Windows asks about qBittorrent. Its installer shows a message box, so leave that open. After two minutes the row and the strip at the bottom say to look on the taskbar.
+2. **Stop waiting.** Click it. The next program starts straight away, and qBittorrent's row says it may not have finished. Close the message box, click **Check again**, and qBittorrent is still offered.
+3. **A slow installer.** Update something big. If the message appears, ignore it: the update still finishes and says so.
+4. **Android Studio,** if you have it, is under **Updated by something else**.
+5. **The log** says when each download and installer started.

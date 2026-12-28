@@ -58,6 +58,10 @@ The agreed brief and phased plan is kept outside the repository. This file recor
 
 **Only a download can be stopped.** Installing runs to the end.
 
+**A stuck installer can be left (1.0.1).** Some installers open a message box even when they're told to be silent. qBittorrent's does it when Windows' permission request is refused or missed, and waits for someone to click OK. Everything after it used to wait too. After two minutes AM Update now says to look on the taskbar and offers **Stop waiting**. That tells winget to stop waiting, which frees it for the next program. winget can't let go of Windows' own kind of installer (`.msi`) until it finishes, but those don't open windows when they're told to be silent. If the next program has to wait two minutes for one, it offers the same button. The installer isn't closed, so the result says it may not have finished. It never does this by itself, because a slow installer looks just like a stuck one.
+
+**Programs whose installer refuses to update an older copy** go in `data/own-updaters.json`, so they aren't offered. Android Studio is the first.
+
 **Terms.** The question says that installing means agreeing to the maker's terms and links to them when the catalogue has a link.
 
 **Programs with an unknown version have no Update button.** AM Update can't tell whether the latest is newer, so it only shows it.

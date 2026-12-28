@@ -76,7 +76,7 @@ When you click **Install** next to a driver:
 - Checking only reads. A program is only updated after you click **Update** and then say yes.
 - Installers come from the program's own maker, and winget checks each file is exactly the one in Microsoft's catalogue before opening it. If it isn't, nothing is installed.
 - With AM Update's own list, the installer also comes from the maker's website. It's only opened if it's exactly the file on the list and is signed by the same company as your copy. The list itself is signed by AM Software, and the app ignores one that isn't.
-- A download can be stopped. Once an installer is running, AM Update lets it finish, because stopping half way can leave a program broken.
+- A download can be stopped. Once an installer is running, AM Update never closes it, because stopping half way can leave a program broken. If one takes longer than two minutes, AM Update says so, and you can stop waiting for it and carry on with the rest.
 - While it checks, it puts one small hidden file (`Microsoft.Management.Deployment.winmd`, from Microsoft) in the folder it's in, then moves it to Windows' temporary folder. Windows needs it to talk to winget.
 - It doesn't run as administrator. If an installer needs permission, Windows asks you. For a driver, a second copy of AM Update without a window gets that permission, and it can only install newer drivers that Windows Update has for your PC.
 - It never changes the BIOS or the drivers for the PC's drives.

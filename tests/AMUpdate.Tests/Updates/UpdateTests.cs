@@ -42,7 +42,9 @@ public class UpdateTests
         {
             var text = UpdateText.Result(offer, result);
             Assert.True(WordingRules.Passes(text), text);
-            Assert.Equal(!result.IsGood, text.StartsWith("Not updated", StringComparison.Ordinal));
+            // Nobody knows how an installer that was left turned out, so its words claim neither.
+            var start = result.Outcome == UpdateOutcome.LeftRunning ? "AM Update stopped waiting" : "Not updated";
+            Assert.Equal(!result.IsGood, text.StartsWith(start, StringComparison.Ordinal));
         }
     }
 
@@ -74,7 +76,7 @@ public class UpdateTests
     {
         public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) => Task.FromResult<UpdateOffer?>(null);
 
-        public Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default) =>
+        public Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default, CancellationToken leave = default) =>
             throw new InvalidOperationException("Test mode tried to install something.");
     }
 }

@@ -14,16 +14,19 @@ namespace AMUpdate.Windows.Updates;
 /// </summary>
 public sealed class WingetUpdater(IAppLog log) : IProgramUpdater
 {
+    /// <summary>How long winget gets to let go of an installer the person has stopped waiting for.</summary>
+    private static readonly TimeSpan LetGo = TimeSpan.FromSeconds(10);
+
     public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) =>
         Task.Run(() => Prepare(program), cancellationToken);
 
-    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default)
+    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default, CancellationToken leave = default)
     {
         var name = offer.Program.Program.Name;
         log.Info($"Updating {name} from {offer.Program.Program.Version ?? "an unknown version"} to {offer.Version} with winget ({offer.Program.WingetId}).");
         try
         {
-            var result = await Task.Run(() => RunAsync(offer, progress, cancellationToken), cancellationToken).ConfigureAwait(false);
+            var result = await Task.Run(() => RunAsync(offer, progress, cancellationToken, leave), cancellationToken).ConfigureAwait(false);
             log.Info($"{name}: {result.Outcome}{(result.Code is { } code ? $", code 0x{unchecked((uint)code):X8} ({unchecked((uint)code)})" : "")}.");
             return result;
         }
@@ -61,7 +64,7 @@ public sealed class WingetUpdater(IAppLog log) : IProgramUpdater
         }
     }
 
-    private async Task<UpdateResult> RunAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken)
+    private async Task<UpdateResult> RunAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken, CancellationToken leave)
     {
         using var session = WingetSession.Open(log);
         if (session is null || Find(session, offer.Program) is not { } package)
@@ -83,22 +86,58 @@ public sealed class WingetUpdater(IAppLog log) : IProgramUpdater
         options.AcceptPackageAgreements = true;
 
         var operation = session.Manager.UpgradePackageAsync(package, options);
-        var installing = false;
+        var name = offer.Program.Program.Name;
+        var stage = UpdateStage.Waiting;
         operation.Progress = (_, step) =>
         {
-            installing |= step.State is PackageInstallProgressState.Installing or PackageInstallProgressState.PostInstall;
-            progress.Report(Describe(step));
+            var now = Describe(step);
+            if (now.Stage > stage)
+            {
+                stage = now.Stage;
+                log.Info($"{name}: {(stage == UpdateStage.Installing ? "the installer is starting" : "downloading")}.");
+            }
+
+            progress.Report(now);
         };
         await using var stop = cancellationToken.Register(() =>
         {
             // Stopping an installer half way through can leave a program broken, so only a download is stopped.
-            if (!installing)
+            if (stage != UpdateStage.Installing)
             {
                 operation.Cancel();
             }
         });
 
-        var answer = await operation;
+        // Once its installer is running, cancelling only makes winget stop waiting. The installer isn't closed.
+        var left = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var leaving = leave.Register(() =>
+        {
+            operation.Cancel();
+            left.TrySetResult();
+        });
+
+        var running = operation.AsTask();
+        if (await Task.WhenAny(running, left.Task).ConfigureAwait(false) == left.Task)
+        {
+            var letGo = await Task.WhenAny(running, Task.Delay(LetGo, CancellationToken.None)).ConfigureAwait(false) == running;
+            if (!running.IsCompletedSuccessfully)
+            {
+                log.Info($"{name}: the person stopped waiting for the installer. winget {(letGo ? "has let go of it" : "is still waiting for it")}.");
+                return new UpdateResult(UpdateOutcome.LeftRunning);
+            }
+        }
+
+        InstallResult answer;
+        try
+        {
+            answer = await running.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (leave.IsCancellationRequested)
+        {
+            log.Info($"{name}: the person stopped waiting for the installer. winget has let go of it.");
+            return new UpdateResult(UpdateOutcome.LeftRunning);
+        }
+
         log.Info($"winget said {answer.Status}, 0x{unchecked((uint)(answer.ExtendedErrorCode?.HResult ?? 0)):X8}, installer code {answer.InstallerErrorCode}, restart {(answer.RebootRequired ? "needed" : "not needed")}.");
         return Meaning(answer);
     }

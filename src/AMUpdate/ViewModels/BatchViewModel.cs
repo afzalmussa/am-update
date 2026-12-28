@@ -1,5 +1,6 @@
 using AMUpdate.Core.Logging;
 using AMUpdate.Core.Pro;
+using AMUpdate.Core.Updates;
 using AMUpdate.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -22,6 +23,13 @@ public sealed partial class BatchViewModel : ObservableObject
         (_programs, _drivers, _pro, _turn, _dialogs, _log) = (programs, drivers, pro, turn, dialogs, log);
         programs.Batch = this;
         drivers.Batch = this;
+        programs.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(ProgramsViewModel.SlowProgram))
+            {
+                ShowSlow();
+            }
+        };
     }
 
     public string ProgramsText => ProText.TickedPrograms(_programs.Ticked.Count);
@@ -37,8 +45,14 @@ public sealed partial class BatchViewModel : ObservableObject
 
     public string StopText => ProText.Stop;
 
+    public string LeaveText => UpdateText.Leave;
+
+    /// <summary>The way on when an installer is stuck, so it doesn't hold up the rest.</summary>
+    public bool CanLeave => IsRunning && _programs.SlowProgram is not null;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    [NotifyPropertyChangedFor(nameof(CanLeave))]
     private bool _isRunning;
 
     /// <summary>Which one it's on, and then how it all went. Shown whichever tab is open.</summary>
@@ -86,7 +100,24 @@ public sealed partial class BatchViewModel : ObservableObject
         _log.Info("The person asked to stop after this one.");
         _stop?.Cancel();
         StatusText = ProText.StoppingAfter;
+        ShowSlow();
         StopCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void Leave() => _programs.SlowProgram?.LeaveCommand.Execute(null);
+
+    private void ShowSlow()
+    {
+        OnPropertyChanged(nameof(CanLeave));
+        if (CanLeave)
+        {
+            StatusText = $"{StatusText} {UpdateText.Slow}";
+        }
+        else if (IsRunning)
+        {
+            StatusText = StatusText.Replace(" " + UpdateText.Slow, "", StringComparison.Ordinal);
+        }
     }
 
     private async Task RunAsync(IReadOnlyList<ProgramViewModel> programs, IReadOnlyList<DriverViewModel> drivers)
