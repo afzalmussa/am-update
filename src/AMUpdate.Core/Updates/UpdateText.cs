@@ -21,6 +21,12 @@ public static class UpdateText
 
     public const string Waiting = "Waiting its turn.";
 
+    /// <summary>Shown when an installer has been running for a while. It may be waiting behind another window.</summary>
+    public const string Slow =
+        "This one is taking longer than most. Look on the taskbar for a window or a flashing shield that's waiting for you. If there isn't one, it may just be slow.";
+
+    public const string Leave = "Stop waiting";
+
     public const string CloseHeading = "Close while an update is running?";
 
     public const string Close =
@@ -67,6 +73,7 @@ public static class UpdateText
         UpdateOutcome.NotAvailable => "Not updated. The new version doesn't have an installer that suits your copy, so get it from the maker's website.",
         UpdateOutcome.WrongFile => "Not updated. The downloaded file wasn't exactly the one AM Update expected, so AM Update didn't open it. This often fixes itself within a day.",
         UpdateOutcome.OtherCompany => "Not updated. The new version is signed by a different company from your copy, so AM Update didn't open it. Check the maker's website to see if that's expected.",
+        UpdateOutcome.LeftRunning => "AM Update stopped waiting for its installer, so it may not have finished. If the installer has a window open, finish it or close it, then click Check again.",
         UpdateOutcome.Failed => "Not updated. The installer didn't finish. The details are in the log.",
         _ => throw new ArgumentOutOfRangeException(nameof(result)),
     };

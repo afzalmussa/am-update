@@ -2,9 +2,9 @@
 
 How to publish a new version. The release workflow does the building, so a release is mostly checking.
 
-## Do these first: not yet tried on real PCs
+## Do these first: only a real PC can test them
 
-No build machine has a newer driver to install, so the automated tests stop short of these. Do them before the first release, on a PC you can afford to spend an evening on with anything important backed up, and again after any change to them.
+No build machine has a newer driver to install or a real licence key, so the automated tests stop short of these. After any change to one of them, do it again before releasing, on a PC you can afford to spend an evening on with anything important backed up.
 
 1. **A real driver install.** With Pro, install a newer driver for something you can live without for a minute, such as sound. Device Manager shows the new version, and the device works. ([TESTING.md](../TESTING.md), version 0.7, steps 3 to 7.)
 2. **Going back.** Put that driver back with Device Manager, then go back to "AM Update: before driver updates" with System Restore. The PC starts, and the old driver is back. ([TESTING.md](../TESTING.md), version 0.7, steps 8 and 9.) **Don't release until both of these work.**

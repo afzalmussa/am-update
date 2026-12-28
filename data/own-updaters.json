@@ -17,6 +17,8 @@
     { "updater": "Battle.net", "publishers": ["Blizzard Entertainment"] },
     { "updater": "GOG Galaxy", "publishers": ["GOG.com"] },
     { "updater": "its own launcher", "nameStarts": ["FINAL FANTASY XIV", "MTG Arena", "Magic: The Gathering Arena"] },
+    // Its installer refuses to go over the top of an older copy.
+    { "updater": "its own Help menu, under Check for Updates", "nameStarts": ["Android Studio"] },
     { "updater": "Riot Client", "publishers": ["Riot Games, Inc", "Riot Games, Inc."] },
     {
       "updater": "Microsoft 365",

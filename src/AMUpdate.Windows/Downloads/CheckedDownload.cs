@@ -11,6 +11,7 @@ internal sealed class CheckedDownload : IDisposable
 {
     private readonly string _folder;
     private FileStream? _file;
+    private bool _isLeft;
 
     private CheckedDownload(string folder, string name)
     {
@@ -82,9 +83,17 @@ internal sealed class CheckedDownload : IDisposable
         return Convert.ToHexString(hash).Equals(sha256, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Keeps the file when this is disposed, because an installer may still be reading it.</summary>
+    public void Leave() => _isLeft = true;
+
     public void Dispose()
     {
         _file?.Dispose();
+        if (_isLeft)
+        {
+            return;
+        }
+
         try
         {
             Directory.Delete(_folder, recursive: true);

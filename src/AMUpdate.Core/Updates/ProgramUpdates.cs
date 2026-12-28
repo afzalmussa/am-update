@@ -41,6 +41,9 @@ public enum UpdateOutcome
     /// <summary>The installer is signed by a different company from the copy on this PC, so it was never opened.</summary>
     OtherCompany,
 
+    /// <summary>The person stopped waiting for the installer, so nobody knows whether it finished.</summary>
+    LeftRunning,
+
     Failed,
 }
 
@@ -71,8 +74,10 @@ public interface IProgramUpdater
     /// <returns>Null if the update isn't there any more.</returns>
     Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default);
 
-    /// <summary>Downloads and installs it. Once installing has started it runs to the end, because stopping half way can leave a program broken.</summary>
-    Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default);
+    /// <summary>Downloads and installs it. An installer is never closed, because stopping half way can leave a program broken.</summary>
+    /// <param name="cancellationToken">Stops the download. Does nothing once the installer is running.</param>
+    /// <param name="leave">Stops waiting for the installer, for when it's stuck. The installer itself carries on.</param>
+    Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default, CancellationToken leave = default);
 }
 
 /// <summary>Sends each program to whichever updater knows it: AM Update's own list, or winget.</summary>
@@ -80,8 +85,8 @@ public sealed class ProgramUpdater(IProgramUpdater winget, IProgramUpdater ownLi
 {
     public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) => For(program).PrepareAsync(program, cancellationToken);
 
-    public Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default) =>
-        For(offer.Program).UpdateAsync(offer, progress, cancellationToken);
+    public Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default, CancellationToken leave = default) =>
+        For(offer.Program).UpdateAsync(offer, progress, cancellationToken, leave);
 
     private IProgramUpdater For(CheckedProgram program) => program.Entry is null ? winget : ownList;
 }
@@ -91,7 +96,7 @@ public sealed class DryRunUpdater(IProgramUpdater real, IAppLog log) : IProgramU
 {
     public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) => real.PrepareAsync(program, cancellationToken);
 
-    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default)
+    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default, CancellationToken leave = default)
     {
         log.Info($"Test mode: would have updated {offer.Program.Program.Name} to {offer.Version}.");
         progress.Report(new UpdateProgress(UpdateStage.Installing));

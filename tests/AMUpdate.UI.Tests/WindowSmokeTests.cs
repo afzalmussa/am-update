@@ -158,6 +158,19 @@ public class WindowSmokeTests
         screens.Updater.Gate.SetResult();
         await updating;
 
+        screens = new AllScreens(true);
+        await screens.LoadAsync();
+        screens.Programs.LongWait = TimeSpan.FromMilliseconds(20);
+        screens.Updater.Step = new(UpdateStage.Installing);
+        screens.Updater.Gate = new TaskCompletionSource();
+        updating = screens.Batch.UpdateProgramsCommand.ExecuteAsync(null);
+        await Task.Delay(300);
+        content = Show(new MainWindow { DataContext = screens.Main }, 720, 760);
+        Assert.Equal(2, FindAll<Button>(content).Count(b => b.Content is "Stop waiting" && b.ActualHeight > 0));
+        SavePicture(content, "stuck", 720, 760);
+        screens.Updater.Gate.SetResult();
+        await updating;
+
         content = Show(new MainWindow { DataContext = screens.Main }, 720, 760);
         Assert.Contains(FindAll<TextBlock>(content), t => t.Text.StartsWith("Finished.", StringComparison.Ordinal) && t.ActualHeight > 0);
 

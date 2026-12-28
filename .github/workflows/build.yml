@@ -86,7 +86,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         env:
-          AMUPDATE_REAL_UPDATE: JRSoftware.InnoSetup,Kitware.CMake,GitHub.cli,Amazon.SAM-CLI
+          AMUPDATE_REAL_UPDATE: Kitware.CMake,GitHub.cli,Amazon.SAM-CLI
         run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Updates" --logger "console;verbosity=detailed"
 
       # Makes AM Update's own list with a throwaway key, then installs two programs from it: one ordinary installer
@@ -104,6 +104,15 @@ jobs:
           $env:APP_LIST_PUBLIC_KEY = $env:AMUPDATE_REAL_LIST_KEY = [Convert]::ToBase64String($key.ExportSubjectPublicKeyInfo())
           dotnet run --project tools/AMUpdate.AppList -c Release -- data/app-list-rules.json $env:AMUPDATE_REAL_LIST
           dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Installs" --logger "console;verbosity=detailed"
+
+      # Starts an update, stops waiting for its installer and updates something else, to show that a stuck one
+      # doesn't hold up the rest. LLVM has the same kind of installer as qBittorrent.
+      - name: Stop waiting for an installer
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          AMUPDATE_REAL_LEAVE: LLVM.LLVM,JRSoftware.InnoSetup
+        run: dotnet test tests/AMUpdate.UI.Tests -c Release --no-build --filter "FullyQualifiedName~RealUpdateTests.Stops" --logger "console;verbosity=detailed"
 
       - name: Read Dell's and Lenovo's lists
         continue-on-error: true

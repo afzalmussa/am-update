@@ -3,6 +3,7 @@ using AMUpdate.Core.Drivers;
 using AMUpdate.Core.Licensing;
 using AMUpdate.Core.Pro;
 using AMUpdate.Core.Programs;
+using AMUpdate.Core.Updates;
 
 namespace AMUpdate.UI.Tests;
 
@@ -50,6 +51,54 @@ public class ProTests
         Assert.Equal(("3.0.20", "3.0.21", "Updated to 3.0.21."), (history[0].From, history[0].To, history[0].Result));
         Assert.Equal(2, s.ProTab.History.Count);
         Assert.Equal("3.0.20 to 3.0.21", s.ProTab.History[0].Versions);
+    });
+
+    [Fact]
+    public Task An_installer_that_seems_stuck_can_be_left_so_the_rest_carry_on() => Run(true, async s =>
+    {
+        s.Programs.LongWait = TimeSpan.FromMilliseconds(100);
+        s.Updater.Step = new(UpdateStage.Installing);
+        s.Updater.Gate = new TaskCompletionSource();
+        var stuck = s.Programs.Groups[0].Programs[0];
+        var updating = s.Batch.UpdateProgramsCommand.ExecuteAsync(null);
+        await Task.Delay(30);
+        Assert.False(s.Batch.CanLeave);
+        Assert.Equal("Updating 1 of 2: 7-Zip 24.08 (x64).", s.Batch.StatusText);
+
+        await Task.Delay(400);
+        Assert.True(s.Batch.CanLeave);
+        Assert.True(stuck.CanLeave);
+        Assert.Equal(UpdateText.Slow, stuck.ProgressText);
+        Assert.Equal("Updating 1 of 2: 7-Zip 24.08 (x64). " + UpdateText.Slow, s.Batch.StatusText);
+
+        s.Batch.LeaveCommand.Execute(null);
+        await updating;
+        Assert.False(s.Batch.CanLeave);
+        Assert.False(stuck.CanLeave);
+        Assert.StartsWith("AM Update stopped waiting for its installer", stuck.ProgressText);
+        Assert.Equal(["7-Zip 24.08 (x64)", "VLC media player"], s.Updater.Updated);
+        Assert.StartsWith("Finished. 1 update installed, and 1 didn't go in.", s.Batch.StatusText);
+    });
+
+    [Fact]
+    public Task One_that_starts_moving_again_is_no_longer_called_slow() => Run(true, async s =>
+    {
+        s.Programs.LongWait = TimeSpan.FromMilliseconds(100);
+        s.Updater.Step = new(UpdateStage.Waiting);
+        s.Updater.Gate = new TaskCompletionSource();
+        var program = s.Programs.Groups[0].Programs[0];
+        var updating = s.Batch.UpdateProgramsCommand.ExecuteAsync(null);
+        await Task.Delay(400);
+        Assert.True(program.CanLeave);
+
+        program.Show(new(UpdateStage.Downloading, 10));
+        Assert.False(program.CanLeave);
+        Assert.False(s.Batch.CanLeave);
+        Assert.Equal("Downloading, 10% done.", program.ProgressText);
+        Assert.Equal("Updating 1 of 2: 7-Zip 24.08 (x64).", s.Batch.StatusText);
+
+        s.Updater.Gate.SetResult();
+        await updating;
     });
 
     [Fact]

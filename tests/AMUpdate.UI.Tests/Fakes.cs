@@ -111,7 +111,7 @@ internal sealed class FakeUpdater : IProgramUpdater
     public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) =>
         Task.FromResult(IsThere ? new UpdateOffer(program, program.InstallVersion!, "https://www.example.com/terms") : null);
 
-    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default)
+    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default, CancellationToken leave = default)
     {
         Updated.Add(offer.Program.Program.Name);
         if (offer.Program.Program.Name == Broken)
@@ -124,7 +124,13 @@ internal sealed class FakeUpdater : IProgramUpdater
         {
             try
             {
-                await Gate.Task.WaitAsync(cancellationToken);
+                using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, leave);
+                await Gate.Task.WaitAsync(either.Token);
+            }
+            catch (OperationCanceledException) when (leave.IsCancellationRequested)
+            {
+                Gate = null;
+                return new UpdateResult(UpdateOutcome.LeftRunning);
             }
             catch (OperationCanceledException)
             {

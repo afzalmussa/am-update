@@ -2,6 +2,14 @@
 
 Paste the section for the version you're releasing into the GitHub release.
 
+## 1.0.1
+
+Fixes for updating several programs in one go.
+
+- **One stuck installer no longer holds up the rest.** Some installers wait behind other windows for an answer. After two minutes AM Update tells you where to look, and **Stop waiting** moves on to the next program.
+- **Android Studio** is now listed as updating itself, because its installer refuses to update an older copy. In Android Studio, use **Help > Check for Updates**.
+- **The log says more,** including when each download and installer starts.
+
 ## 1.0.0
 
 The first release of AM Update, which lists every program and driver on a Windows PC, shows which ones have a newer version, and installs the new ones when you say so.

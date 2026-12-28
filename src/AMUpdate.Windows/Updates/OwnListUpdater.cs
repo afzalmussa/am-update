@@ -22,7 +22,7 @@ public sealed class OwnListUpdater(HttpClient http, IAppLog log) : IProgramUpdat
     public Task<UpdateOffer?> PrepareAsync(CheckedProgram program, CancellationToken cancellationToken = default) =>
         Task.FromResult(program.Entry is { } entry ? new UpdateOffer(program, entry.Version, entry.Terms) : null);
 
-    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default)
+    public async Task<UpdateResult> UpdateAsync(UpdateOffer offer, IProgress<UpdateProgress> progress, CancellationToken cancellationToken = default, CancellationToken leave = default)
     {
         var program = offer.Program.Program;
         var entry = offer.Program.Entry ?? throw new ArgumentException("This program isn't on the list.", nameof(offer));
@@ -44,7 +44,19 @@ public sealed class OwnListUpdater(HttpClient http, IAppLog log) : IProgramUpdat
 
             cancellationToken.ThrowIfCancellationRequested();
             progress.Report(new UpdateProgress(UpdateStage.Installing));
-            var code = await RunAsync(download.FilePath, entry).ConfigureAwait(false);
+            log.Info($"{program.Name}: the installer is starting.");
+            int code;
+            try
+            {
+                code = await Task.Run(() => RunAsync(download.FilePath, entry), CancellationToken.None).WaitAsync(leave).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (leave.IsCancellationRequested)
+            {
+                download.Leave();
+                log.Info($"{program.Name}: the person stopped waiting for the installer.");
+                return new UpdateResult(UpdateOutcome.LeftRunning);
+            }
+
             log.Info($"The installer for {program.Name} finished with {code}.");
             return new UpdateResult(InstallCodes.FromInstaller(unchecked((uint)code)), code);
         }
